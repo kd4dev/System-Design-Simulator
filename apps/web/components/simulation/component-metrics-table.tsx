@@ -1,0 +1,1 @@
+export function ComponentMetricsTable() { return <div />; }
