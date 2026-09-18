@@ -2,16 +2,19 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Folder, LayoutTemplate, BookOpen, GitCompare } from 'lucide-react';
+import { Folder, LayoutTemplate } from 'lucide-react';
 
 export function Sidebar() {
   const pathname = usePathname();
 
+  // Hide global sidebar on the canvas editor page to maximize canvas space
+  if (pathname?.startsWith('/editor/')) {
+    return null;
+  }
+
   const navItems = [
     { name: 'Projects', href: '/projects', icon: Folder },
     { name: 'Templates', href: '/templates', icon: LayoutTemplate },
-    { name: 'Learn', href: '/learn', icon: BookOpen },
-    { name: 'Compare Runs', href: '/simulations/compare', icon: GitCompare },
   ];
 
   return (

@@ -15,7 +15,6 @@ export function Header() {
   const navLinks = [
     { name: 'Projects', href: '/projects' },
     { name: 'Templates', href: '/templates' },
-    { name: 'Learn', href: '/learn' },
   ];
 
   return (

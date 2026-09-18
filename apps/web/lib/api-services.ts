@@ -6,11 +6,8 @@ import {
   SimulationResult, 
   CostEstimate, 
   Template, 
-  LearningTopic, 
   ValidationResult 
 } from '../types/api';
-
-const BASE_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '') + '/api';
 
 export const projectsApi = {
   list: () => apiGet<ProjectList[]>('/projects'),
@@ -25,6 +22,8 @@ export const projectsApi = {
     apiPut<Project>(`/projects/${id}`, data),
   delete: (id: string) => apiDelete<void>(`/projects/${id}`),
   validate: (id: string) => apiPost<ValidationResult>(`/projects/${id}/validate`, {}),
+  simulate: (id: string, config: { trafficPattern?: string; duration?: number; rate?: number; seed?: number }) =>
+    apiPost<{ simulation: SimulationResult; cost: CostEstimate }>(`/projects/${id}/simulate`, config),
 };
 
 export const simulationsApi = {
@@ -47,39 +46,11 @@ export const costApi = {
     apiGet<CostEstimate[]>(`/cost/estimates/${projectId}`),
 };
 
-export const reportsApi = {
-  downloadPdf: async (simId: string, filename?: string) => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
-    const headers: Record<string, string> = {};
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    const res = await fetch(`${BASE_URL}/reports/generate/${simId}`, {
-      method: 'POST',
-      headers,
-    });
-    if (!res.ok) {
-      throw new Error(`Failed to generate report (status ${res.status})`);
-    }
-    const blob = await res.blob();
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename || `architecture_report_${simId.slice(0, 8)}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
-  },
-};
-
 export const templatesApi = {
   list: () => apiGet<Template[]>('/templates'),
   getById: (id: string) => apiGet<Template>(`/templates/${id}`),
-};
-
-export const learningApi = {
-  list: () => apiGet<LearningTopic[]>('/learning'),
-  getById: (id: string) => apiGet<LearningTopic>(`/learning/${id}`),
+  use: (id: string, name?: string) =>
+    apiPost<Project>(`/templates/${id}/use`, { name }),
 };
 
 export const importExportApi = {

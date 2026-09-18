@@ -6,7 +6,6 @@ from app.schemas.architecture import (
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 from app.schemas.cost import CostEstimateRequest, CostEstimateResponse, CostLineItem
 from app.schemas.import_export import ExportRequest, ExportResponse, ImportRequest
-from app.schemas.learning import LearningTopic
 from app.schemas.project import (
     ProjectCreate,
     ProjectListResponse,

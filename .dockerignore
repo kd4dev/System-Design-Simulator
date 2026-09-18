@@ -1,0 +1,29 @@
+# Dependencies and build outputs
+**/node_modules
+**/.next
+**/.venv
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+.pytest_cache
+
+# Git
+.git
+.github
+.gitignore
+
+# Environment and local configs
+.env.local
+.env.*.local
+
+# Logs and test outputs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+coverage
+.nyc_output
+playwright-report
+test-results

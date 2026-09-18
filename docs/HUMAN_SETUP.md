@@ -1,127 +1,63 @@
 # Human Setup Guide
 
-This document lists **only the steps that require human action** — things the agent cannot do because they need credentials, external accounts, or manual decisions.
+Everything you need to run the System Design Simulator locally.
 
----
+## Prerequisites
 
-## 1. Environment Secrets
+- **Docker** (for PostgreSQL)
+- **Python 3.12+** (for the backend)
+- **Node.js 18+** with npm/pnpm (for the frontend)
 
-### JWT Secret (Required)
+## Quick Start
 
-Generate a cryptographically secure random string for JWT token signing:
-
+### 1. Environment
 ```bash
-python3 -c "import secrets; print(secrets.token_urlsafe(64))"
+cp .env.example .env
 ```
 
-Set it in your `.env` file:
-
-```
-JWT_SECRET=<your-generated-secret>
-```
-
-> **Never use the default value in production.**
-
-### Database URL (Pre-configured for Docker)
-
-If using Docker Compose (recommended for local development), the database is automatically provisioned. No action needed.
-
-If using an external PostgreSQL instance:
-
-1. Create a PostgreSQL database
-2. Set the connection string in `.env`:
-   ```
-   DATABASE_URL=postgresql+asyncpg://user:password@host:5432/dbname
-   DATABASE_URL_SYNC=postgresql://user:password@host:5432/dbname
-   ```
-3. Run migrations: `alembic upgrade head`
-4. Verify: `psql $DATABASE_URL_SYNC -c "SELECT 1"`
-
-### Redis URL (Pre-configured for Docker)
-
-If using Docker Compose, Redis is automatically provisioned. No action needed.
-
-If using an external Redis instance:
-
-```
-REDIS_URL=redis://host:6379/0
-CELERY_BROKER_URL=redis://host:6379/1
-CELERY_RESULT_BACKEND=redis://host:6379/2
-```
-
----
-
-## 2. Cloud Cost Estimation (Optional)
-
-The cost estimator works out of the box with **static approximate pricing** for AWS. No credentials needed for this mode.
-
-To enable **live AWS pricing** (not yet implemented in the current version):
-
-1. Create an AWS IAM user with `AWSPriceListServiceFullAccess` permission
-2. Generate access keys
-3. Set in `.env`:
-   ```
-   AWS_ACCESS_KEY_ID=<your-key-id>
-   AWS_SECRET_ACCESS_KEY=<your-secret-key>
-   AWS_REGION=us-east-1
-   ```
-
----
-
-## 3. Production Deployment
-
-### Domain & SSL
-
-1. Obtain a domain name
-2. Configure DNS to point to your server
-3. Obtain SSL certificates (e.g., Let's Encrypt)
-4. Update `infrastructure/nginx/nginx.conf` with SSL configuration
-
-### Environment Variables for Production
-
+### 2. Start PostgreSQL
 ```bash
-# Required changes from development defaults:
-API_DEBUG=false
-JWT_SECRET=<strong-random-secret>
-CORS_ORIGINS=https://yourdomain.com
-DATABASE_URL=postgresql+asyncpg://user:pass@production-host:5432/sdsim
-REDIS_URL=redis://production-redis:6379/0
+docker compose up -d
 ```
 
-### Container Registry
-
-Push Docker images to your preferred registry (Docker Hub, ECR, GCR):
-
+### 3. Backend Setup
 ```bash
-docker build -f infrastructure/docker/api.Dockerfile -t your-registry/sds-api:latest .
-docker push your-registry/sds-api:latest
+cd apps/api
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .
+alembic upgrade head
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
----
+### 4. Frontend Setup (new terminal)
+```bash
+cd apps/web
+npm install
+npm run dev
+```
 
-## 4. Verification Checklist
+### 5. Open the Application
+Visit [http://localhost:3000](http://localhost:3000)
 
-After setup, verify each component:
+## That's It!
 
-| Component | Verification Command | Expected Result |
-|-----------|---------------------|-----------------|
-| PostgreSQL | `docker compose exec postgres pg_isready` | "accepting connections" |
-| Redis | `docker compose exec redis redis-cli ping` | "PONG" |
-| API | `curl http://localhost:8000/health` | `{"status":"ok"}` |
-| Frontend | Open `http://localhost:3000` | Landing page loads |
-| Migrations | `docker compose exec api alembic current` | Shows `001` |
-| Worker | Check Docker logs | "celery@... ready" |
-| Registration | POST to `/api/auth/register` | User created |
-| API Docs | Open `http://localhost:8000/docs` | Swagger UI |
+No Redis, Celery, workers, or other infrastructure required.
+The application uses a dev user automatically in debug mode — no registration needed.
 
----
+## Stopping
+```bash
+# Stop PostgreSQL
+docker compose down
 
-## Summary of Required Environment Variables
+# Stop backend and frontend with Ctrl+C
+```
 
-| Variable | Required | Default (Docker) | Human Action |
-|----------|----------|-------------------|-------------|
-| `JWT_SECRET` | **Yes** | Insecure default | **Generate a real secret** |
-| `DATABASE_URL` | Yes | Auto (Docker) | None for Docker |
-| `REDIS_URL` | Yes | Auto (Docker) | None for Docker |
-| `CORS_ORIGINS` | Yes | `localhost:3000` | Update for production domain |
-| `AWS_*` | No | Not set | Only for live AWS pricing |
+## Troubleshooting
+
+| Issue | Fix |
+|-------|-----|
+| Database connection error | Make sure `docker compose up -d` ran successfully |
+| Port 5432 in use | Stop any local PostgreSQL or change the port in .env |
+| Port 3000 in use | Kill the process or use `npm run dev -- -p 3001` |
+| Port 8000 in use | Kill the process or change API_PORT in .env |

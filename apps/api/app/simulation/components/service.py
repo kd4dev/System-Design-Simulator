@@ -1,3 +1,5 @@
+import math
+
 from app.simulation.components.base import BaseComponentSimulator, ComponentResult
 from app.simulation.queueing import mmc_metrics
 
@@ -21,8 +23,13 @@ class ServiceSimulator(BaseComponentSimulator):
             throughput = service_rate
             error_rate = dropped / arrival_rate if arrival_rate > 0 else 0
             avg_wait = 5.0 # Max timeout
+            avg_queue = float(self.config.get("maxQueue", 1000.0))
         else:
             throughput = arrival_rate
+            if math.isinf(avg_queue) or math.isnan(avg_queue):
+                avg_queue = float(self.config.get("maxQueue", 1000.0))
+            if math.isinf(avg_wait) or math.isnan(avg_wait):
+                avg_wait = 5.0
             
         latency = base_latency + avg_wait
         

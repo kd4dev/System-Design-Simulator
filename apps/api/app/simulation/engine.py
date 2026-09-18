@@ -1,4 +1,3 @@
-import json
 from typing import Any
 
 import networkx as nx
@@ -12,12 +11,10 @@ from app.simulation.traffic import get_traffic_rate
 
 
 class SimulationEngine:
-    def __init__(self, architecture: dict, redis_client=None, simulation_id: str | None = None):
+    def __init__(self, architecture: dict):
         self.arch = ArchitectureDefinition(**architecture)
         self.graph = nx.DiGraph()
         self.simulators = {}
-        self.redis_client = redis_client
-        self.simulation_id = simulation_id
         self._build_graph()
         self.collector = MetricsCollector()
         seed = self.arch.settings.seed
@@ -32,21 +29,11 @@ class SimulationEngine:
         for edge in self.arch.edges:
             self.graph.add_edge(edge.source, edge.target, data=edge)
 
-    def _publish_snapshot(self, snapshot: dict):
-        if self.redis_client and self.simulation_id:
-            try:
-                self.redis_client.publish(
-                    f"simulation:{self.simulation_id}",
-                    json.dumps(snapshot)
-                )
-            except Exception:
-                pass  # Non-critical: don't fail simulation if Redis pub/sub fails
 
     def run(self) -> dict:
         duration = self.arch.settings.duration
         dt = self.arch.settings.timeStep
         t = 0.0
-        step_count = 0
 
         # Detect cycles - if graph has cycles, fall back to simple ordering
         try:
@@ -114,22 +101,6 @@ class SimulationEngine:
                         node_inputs[succ] += per_successor
 
             self.collector.collect(t, step_metrics)
-
-            # Publish every 10 steps for real-time streaming
-            step_count += 1
-            if step_count % 10 == 0:
-                # Compute aggregate metrics for this snapshot
-                all_throughputs = [m['throughput'] for m in step_metrics.values()]
-                all_latencies = [m['latency'] for m in step_metrics.values() if m['latency'] > 0]
-                all_errors = [m['error_rate'] for m in step_metrics.values()]
-                snapshot = {
-                    'timestamp': round(t, 2),
-                    'throughput': round(sum(all_throughputs) / max(len(all_throughputs), 1), 1),
-                    'avg_latency': round(sum(all_latencies) / max(len(all_latencies), 1), 2) if all_latencies else 0,
-                    'error_rate': round(max(all_errors) if all_errors else 0, 4),
-                    'nodes': {nid: {k: round(v, 3) if isinstance(v, float) else v for k, v in m.items()} for nid, m in step_metrics.items()},
-                }
-                self._publish_snapshot(snapshot)
 
             t += dt
 

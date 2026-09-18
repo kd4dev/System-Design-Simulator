@@ -4,7 +4,7 @@ import { getComponentsByCategory, COMPONENT_DEFINITIONS, getComponentIcon } from
 import { useEditorStore } from '../../stores/editor-store';
 import { useReactFlow } from '@xyflow/react';
 import { ComponentType } from '../../types/editor';
-import { Search, GripVertical, ChevronRight } from 'lucide-react';
+import { Search, GripVertical, ChevronRight, PanelLeftClose } from 'lucide-react';
 
 const categoryAccents: Record<string, string> = {
   traffic: 'text-blue-400 border-blue-500/20',
@@ -14,7 +14,11 @@ const categoryAccents: Record<string, string> = {
   other: 'text-amber-400 border-amber-500/20',
 };
 
-export function ComponentPalette() {
+interface ComponentPaletteProps {
+  onClose?: () => void;
+}
+
+export function ComponentPalette({ onClose }: ComponentPaletteProps = {}) {
   const [search, setSearch] = useState('');
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(Object.keys(getComponentsByCategory())));
   const categories = getComponentsByCategory();
@@ -64,9 +68,20 @@ export function ComponentPalette() {
     useEditorStore.getState().addNode(newNode);
   };
 
+const MVP_COMPONENT_TYPES = [
+  'client',
+  'load-balancer',
+  'microservice',
+  'redis',
+  'postgresql',
+  'message-queue',
+  'external-api'
+];
+
   const filterItems = (items: typeof COMPONENT_DEFINITIONS[ComponentType][]) => {
-    if (!search.trim()) return items;
-    return items.filter(
+    const mvpItems = items.filter(item => MVP_COMPONENT_TYPES.includes(item.type));
+    if (!search.trim()) return mvpItems;
+    return mvpItems.filter(
       (item) =>
         item.label.toLowerCase().includes(search.toLowerCase()) ||
         item.description.toLowerCase().includes(search.toLowerCase())
@@ -86,9 +101,20 @@ export function ComponentPalette() {
   return (
     <aside className="w-60 border-r border-[#1e293b] bg-[#0a0e1a] flex flex-col h-full select-none z-10">
       {/* Header */}
-      <div className="p-3 pb-2">
-        <h2 className="text-xs font-bold text-slate-300 uppercase tracking-wider">Components</h2>
-        <p className="text-[10px] text-slate-500 mt-0.5">Drag or click to add</p>
+      <div className="p-3 pb-2 flex items-center justify-between">
+        <div>
+          <h2 className="text-xs font-bold text-slate-300 uppercase tracking-wider">Components</h2>
+          <p className="text-[10px] text-slate-500 mt-0.5">Drag or click to add</p>
+        </div>
+        {onClose && (
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            title="Collapse Component Palette"
+          >
+            <PanelLeftClose size={15} />
+          </button>
+        )}
       </div>
 
       {/* Search */}

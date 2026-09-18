@@ -6,9 +6,13 @@ import { COMPONENT_DEFINITIONS } from '../../features/architecture/component-reg
 import { ComponentType } from '../../types/editor';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
-import { Trash2, RotateCcw, Settings2, X } from 'lucide-react';
+import { Trash2, RotateCcw, Settings2, X, PanelRightClose } from 'lucide-react';
 
-export function ConfigPanel() {
+interface ConfigPanelProps {
+  onClose?: () => void;
+}
+
+export function ConfigPanel({ onClose }: ConfigPanelProps = {}) {
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
   const selectedNode = useEditorStore(
     useShallow((s) => s.selectedNodeId ? s.nodes.find((n) => n.id === s.selectedNodeId) ?? null : null)
@@ -20,7 +24,16 @@ export function ConfigPanel() {
 
   if (!selectedNodeId) {
     return (
-      <aside className="w-80 border-l border-white/5 bg-[#0a0a0a] p-6 h-full hidden lg:flex flex-col items-center justify-center text-center select-none z-10">
+      <aside className="w-80 border-l border-white/5 bg-[#0a0a0a] p-6 h-full hidden lg:flex flex-col items-center justify-center text-center select-none z-10 relative">
+        {onClose && (
+          <button
+            onClick={onClose}
+            className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-500 hover:text-slate-200 hover:bg-white/5 transition-colors"
+            title="Collapse Inspector"
+          >
+            <PanelRightClose size={15} />
+          </button>
+        )}
         <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-500 mb-4 shadow-inner">
           <Settings2 size={28} strokeWidth={1.5} />
         </div>
@@ -58,12 +71,24 @@ export function ConfigPanel() {
             {label}
           </h2>
         </div>
-        <button
-          onClick={() => selectNode(null)}
-          className="p-1.5 rounded-full bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
-        >
-          <X size={14} />
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+              title="Collapse Inspector"
+            >
+              <PanelRightClose size={15} />
+            </button>
+          )}
+          <button
+            onClick={() => selectNode(null)}
+            className="p-1.5 rounded-full bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+            title="Deselect component"
+          >
+            <X size={14} />
+          </button>
+        </div>
       </div>
 
       {/* Form Fields */}

@@ -1,7 +1,14 @@
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
+from app.core.database import engine
 from app.main import app
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def reset_engine():
+    yield
+    await engine.dispose()
 
 
 @pytest_asyncio.fixture

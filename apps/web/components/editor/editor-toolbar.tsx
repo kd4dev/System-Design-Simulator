@@ -11,7 +11,11 @@ import {
   Upload,
   ArrowLeft,
   ShieldCheck,
-  AlertCircle
+  AlertCircle,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
 } from 'lucide-react';
 import { useEditorStore } from '../../stores/editor-store';
 import { Button } from '../ui/button';
@@ -26,9 +30,22 @@ interface EditorToolbarProps {
   projectId: string;
   onSimulate: () => void;
   onSaveManual: () => void;
+  isLeftOpen?: boolean;
+  onToggleLeft?: () => void;
+  isRightOpen?: boolean;
+  onToggleRight?: () => void;
 }
 
-export function EditorToolbar({ projectName, projectId, onSimulate, onSaveManual }: EditorToolbarProps) {
+export function EditorToolbar({
+  projectName,
+  projectId,
+  onSimulate,
+  onSaveManual,
+  isLeftOpen,
+  onToggleLeft,
+  isRightOpen,
+  onToggleRight,
+}: EditorToolbarProps) {
   const isDirty = useEditorStore((s) => s.isDirty);
   const isSaving = useEditorStore((s) => s.isSaving);
   const saveError = useEditorStore((s) => s.saveError);
@@ -111,8 +128,8 @@ export function EditorToolbar({ projectName, projectId, onSimulate, onSaveManual
   return (
     <>
       <header className="h-14 border-b border-white/5 flex items-center justify-between px-4 bg-[#050505] shadow-sm z-20 select-none">
-        {/* Left Side: Back button, Project Title, and Undo/Redo */}
-        <div className="flex items-center gap-4">
+        {/* Left Side: Back button, Left Panel Toggle, Project Title, and Undo/Redo */}
+        <div className="flex items-center gap-3">
           <Link
             href="/projects"
             className="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
@@ -120,6 +137,23 @@ export function EditorToolbar({ projectName, projectId, onSimulate, onSaveManual
           >
             <ArrowLeft size={16} />
           </Link>
+
+          {onToggleLeft && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onToggleLeft}
+              className={`h-8 px-2 rounded-lg text-xs gap-1.5 transition-colors ${
+                isLeftOpen
+                  ? 'bg-blue-600/10 text-blue-400 border border-blue-500/20'
+                  : 'text-slate-400 hover:text-white hover:bg-white/10'
+              }`}
+              title={isLeftOpen ? 'Collapse Component Palette' : 'Expand Component Palette'}
+            >
+              {isLeftOpen ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />}
+              <span className="hidden sm:inline font-medium text-[11px]">Components</span>
+            </Button>
+          )}
 
           <div className="h-4 w-[1px] bg-white/10" />
 
@@ -239,6 +273,26 @@ export function EditorToolbar({ projectName, projectId, onSimulate, onSaveManual
             >
               <Download size={14} /> Export
             </Button>
+
+            {onToggleRight && (
+              <>
+                <div className="w-[1px] h-4 bg-white/10 mx-0.5" />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onToggleRight}
+                  className={`h-7 px-2 rounded-lg text-xs gap-1.5 transition-colors ${
+                    isRightOpen
+                      ? 'bg-purple-600/15 text-purple-300 border border-purple-500/30'
+                      : 'text-slate-400 hover:text-white hover:bg-white/10'
+                  }`}
+                  title={isRightOpen ? 'Collapse Properties Inspector' : 'Expand Properties Inspector'}
+                >
+                  {isRightOpen ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
+                  <span className="hidden sm:inline font-medium text-[11px]">Inspector</span>
+                </Button>
+              </>
+            )}
           </div>
 
           <Button
