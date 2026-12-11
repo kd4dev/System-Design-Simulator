@@ -1,6 +1,5 @@
 'use client';
 import React, { useState, useRef } from 'react';
-import yaml from 'js-yaml';
 import {
   Play,
   Save,
@@ -25,6 +24,7 @@ import { CostModal } from '../cost/cost-modal';
 import { ValidationModal } from './validation-modal';
 import { SimulationHistoryModal } from './simulation-history-modal';
 import { importExportApi } from '../../lib/api-services';
+import { downloadTextFile, serializeArchitecture } from '../../features/architecture/import-export';
 import { SimulationResult } from '../../types/api';
 import { toast } from '../../stores/toast-store';
 import Link from 'next/link';
@@ -79,19 +79,10 @@ export function EditorToolbar({
         if (res.filename) filename = res.filename;
       } catch {
         const arch = useEditorStore.getState().getSerializableArchitecture();
-        content = format === 'yaml' ? yaml.dump(arch) : JSON.stringify(arch, null, 2);
+        content = serializeArchitecture(arch, format);
       }
 
-      const mimeType = format === 'json' ? 'application/json' : 'text/yaml';
-      const blob = new Blob([content], { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      downloadTextFile(content, filename, format);
       toast.success(`Architecture exported as ${format.toUpperCase()}`);
     } catch (err: any) {
       toast.error(err.message || 'Export failed');

@@ -1,17 +1,17 @@
 # System Design Simulator — Frontend Web App
 
-Next.js 15 web application for interactive system design diagramming, canvas architecture editing, real-time queueing simulation playback, and cloud cost analysis.
+Next.js 15 web application for interactive system design diagramming, canvas architecture editing, live queueing simulation playback, Recharts telemetry visualization, and multi-cloud cost analysis.
 
 ---
 
 ## Architecture Highlights
 
 - **Next.js 15 (App Router, React 19)**
-- **React Flow v12 (`@xyflow/react`)**: Interactive drag-and-drop canvas with custom handles, mini-map, grid controls, and watermark branding.
-- **Clerk Authentication (`@clerk/nextjs`)**: User sign-in/up modals, user profile avatar, protected routes, and automated bearer token synchronization with the backend.
-- **Zustand State Management**: High-performance local store updates, debounced auto-saving (1.5s), and undo/redo stacks.
-- **Tailwind CSS v4 & Lucide Icons**: Linear/Vercel engineering aesthetics with dual Light/Dark theme switch.
-- **Interactive Simulation Playback**: Digital clock (`00:00.0s`), scrubbing slider, play/pause, step backward/forward (`-5s`/`+5s`), speed multiplier controls (`1x`, `2x`, `5x`, `10x`), and live canvas node telemetry animation.
+- **React Flow v12 (`@xyflow/react`)**: Interactive drag-and-drop canvas with 25 components, custom `TrafficEdge` live RPS & heat overlays, mini-map, and controls.
+- **Recharts**: Time-series throughput/latency/queue charts synced to the playback clock and horizontal cost breakdown bar charts.
+- **Clerk Authentication (`@clerk/nextjs`)**: Sign-in/up modals, user profile avatar, protected routes, and automated Bearer token sync.
+- **Zustand State Management**: Undo/redo history, 2s debounced auto-save, preserved simulation settings, and Light/Dark/System theme sync.
+- **Tailwind CSS v4 & Lucide Icons**: Clean engineering aesthetics with zero-flash theme initialization.
 
 ---
 
@@ -23,29 +23,33 @@ apps/web/
 │   ├── (auth)/             # Clerk sign-in and sign-up pages
 │   ├── (dashboard)/        # Protected user dashboard routes
 │   │   ├── projects/       # Project repository list & management
-│   │   ├── templates/      # Blueprint catalog gallery
+│   │   ├── templates/      # Blueprint catalog with miniature SVG previews
 │   │   └── editor/[id]/    # Canvas architecture workspace
-│   ├── globals.css         # Tailwind v4 styles & dual-theme variables
+│   ├── globals.css         # Tailwind v4 theme tokens, animations & dot/grid backgrounds
 │   ├── layout.tsx          # Root layout with ClerkProvider & theme script
 │   └── page.tsx            # Landing page with Bento grid & hero
 ├── components/
-│   ├── cost/               # Cloud cost estimation modal
-│   ├── editor/             # Canvas, Toolbar, Palette, Inspector, Playback
-│   │   ├── architecture-node.tsx      # Custom React Flow node with telemetry
-│   │   ├── component-palette.tsx      # Left-hand 18-component drawer
-│   │   ├── config-panel.tsx           # Right-hand component inspector
-│   │   ├── editor-canvas.tsx          # React Flow viewport & controls
-│   │   ├── editor-toolbar.tsx         # Top action bar (simulate, export, etc.)
-│   │   ├── simulation-config-modal.tsx# Simulation traffic parameters modal
-│   │   ├── simulation-results-panel.tsx # Digital clock & playback controller
-│   │   └── validation-modal.tsx       # Topology validation dialog
+│   ├── cost/               # Multi-cloud cost estimation modal (AWS, GCP, Azure)
+│   ├── editor/             # Canvas, Toolbar, Palette, Inspector, Playback, History
+│   │   ├── architecture-node.tsx        # Custom node with live latency/RPS/queue/error
+│   │   ├── traffic-edge.tsx             # Custom edge with live RPS & heat color
+│   │   ├── component-palette.tsx        # 25-component searchable drawer
+│   │   ├── config-panel.tsx             # Node & edge routing weight inspector
+│   │   ├── editor-canvas.tsx            # React Flow viewport & guide modal
+│   │   ├── editor-toolbar.tsx           # Toolbar (save, validate, cost, history, JSON/YAML)
+│   │   ├── simulation-config-modal.tsx  # Traffic pattern (constant/ramp/spike/burst) & seed
+│   │   ├── simulation-history-modal.tsx # Past run replay & side-by-side comparison
+│   │   ├── simulation-results-panel.tsx # Playback clock, Recharts graphs, bottlenecks, metrics
+│   │   └── validation-modal.tsx         # Topology validation dialog
 │   ├── layout/             # Header, Sidebar, Theme Initializer
-│   └── ui/                 # Reusable UI primitives (Buttons, Modals, Inputs)
+│   └── ui/                 # Reusable UI primitives & Command Palette (Cmd/Ctrl+K)
 ├── features/
-│   ├── architecture/       # 18 component definitions & configurations
+│   ├── architecture/       # 25 component definitions & JSON/YAML import-export helpers
 │   └── auth/               # AuthGuard & AuthTokenSync components
-├── stores/                 # Zustand global stores (editor, project, theme, toast)
-└── __tests__/              # Vitest test suite
+├── hooks/                  # useAutoSave & useKeyboardShortcuts
+├── lib/                    # API client & typed service wrappers
+├── stores/                 # Zustand stores (editor, project, theme, toast)
+└── __tests__/              # Vitest test suite (6 files, 15 tests)
 ```
 
 ---
@@ -64,29 +68,17 @@ NEXT_PUBLIC_API_URL=http://localhost:8000
 
 ---
 
-## Local Setup & Development
+## Local Setup & Verification
 
 ```bash
-# 1. Install dependencies
 npm install
-
-# 2. Start development server
 npm run dev
+
+# Tests, typecheck, lint & production build
+npx vitest run
+npm run typecheck
+npm run lint
+npm run build
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
-
----
-
-## Running Tests & Production Build
-
-```bash
-# Run unit & component tests
-npm test -- --run
-
-# Create optimized production build
-npm run build
-
-# Start production server
-npm start
-```

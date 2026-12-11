@@ -18,14 +18,12 @@ dependencies = [
     "pydantic-settings",
     "networkx",
     "numpy",
-    "scipy",
     "pyyaml",
-    "python-multipart",
-    "httpx",
 ]
 
 [project.optional-dependencies]
 dev = [
+    "httpx",
     "pytest",
     "pytest-asyncio",
     "pytest-cov",

@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEditorStore } from '../../stores/editor-store';
 import { COMPONENT_DEFINITIONS } from '../../features/architecture/component-registry';
+import { exportArchitecture } from '../../features/architecture/import-export';
 import { ComponentType } from '../../types/editor';
 import { toast } from '../../stores/toast-store';
 import { 
@@ -146,15 +147,7 @@ export function CommandPalette() {
           icon: <Download size={15} className="text-blue-400" />,
           action: () => {
             const arch = useEditorStore.getState().getSerializableArchitecture();
-            const blob = new Blob([JSON.stringify(arch, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `architecture_${Date.now()}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+            exportArchitecture(arch, 'json', `architecture_${Date.now()}.json`);
             toast.success('Architecture exported');
           },
         },
