@@ -54,4 +54,6 @@ logs/
 
 # Generated
 *.pdf
+IEEE_Paper_System_Design_Simulator.docx
+IEEE_Paper_System_Design_Simulator.tex
 apps/api/migrations/versions/__pycache__/
