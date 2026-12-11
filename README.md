@@ -49,7 +49,7 @@ An interactive educational tool for designing, simulating, and analyzing distrib
 | **Authentication** | Clerk (`@clerk/nextjs` on frontend, `clerk-backend-api` on backend) |
 | **Backend** | Python 3.12+, FastAPI, PyMongo Async (`AsyncMongoClient`), Pydantic v2 |
 | **Database** | MongoDB Atlas (Cloud NoSQL / Document Store) |
-| **Simulation** | NetworkX, NumPy, SciPy (queueing theory & weighted flow models) |
+| **Simulation** | NetworkX, NumPy (queueing theory & weighted flow models) |
 | **Pricing Engine**| Multi-cloud (AWS, GCP, Azure) on-demand resource cost estimator |
 
 ---

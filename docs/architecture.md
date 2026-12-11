@@ -38,12 +38,12 @@ The **System Design Simulator** is a full-stack educational tool designed with a
 | **Frontend Framework** | Next.js 15 (App Router, React 19) | Server and client rendering, routing, layouts |
 | **Canvas & Flow** | React Flow (`@xyflow/react`) | Drag-and-drop 25-component graph, custom `TrafficEdge` heat & RPS overlays |
 | **Charts** | Recharts | Time-series throughput/latency/queue charts & multi-cloud cost breakdown |
-| **State Management** | Zustand | `editor-store`, `project-store`, `simulation-store`, `theme-store`, `toast-store` |
+| **State Management** | Zustand | `editor-store`, `project-store`, `theme-store`, `toast-store` |
 | **Styling & Theme** | Tailwind CSS v4, Lucide Icons | Linear/Vercel aesthetics, light/dark/system mode with zero-flash script |
 | **Authentication** | Clerk (`@clerk/nextjs` + backend verification) | Strict JWT signature verification (`CLERK_JWT_KEY` / `CLERK_SECRET_KEY`), multi-tenant isolation |
 | **Backend API** | FastAPI (Python 3.12+) | Async REST endpoints, Pydantic v2 schemas, `asyncio.to_thread` offloaded simulation |
 | **Database** | MongoDB Atlas via PyMongo Async (`AsyncMongoClient`) | Native document storage with cascading project-to-simulation cleanup |
-| **Simulation Engine** | NetworkX, NumPy, SciPy | Weighted traffic routing, factorial-safe Erlang-C, stateful Token Bucket & bounded queues |
+| **Simulation Engine** | NetworkX, NumPy | Weighted traffic routing, factorial-safe Erlang-C, stateful Token Bucket & bounded queues |
 | **Cost Estimator** | Multi-cloud catalog engine | AWS, GCP, and Azure monthly & yearly infrastructure projections |
 
 ---
