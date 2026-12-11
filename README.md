@@ -10,7 +10,7 @@ An interactive educational tool for designing, simulating, and analyzing distrib
 - **Interactive Playback Clock & Recharts Telemetry** — Scrub through time with a digital clock (`00:00.0s`), step forward/backward (`+5s`/`-5s`), adjust speed (`1x` to `10x`), watch live RPS & heat colors animate across both nodes and edges, and explore time-series throughput/latency/queue charts
 - **Simulation History & Run Comparison** — Inspect past runs persisted in MongoDB Atlas, replay them on the canvas, or compare any two runs side-by-side
 - **Multi-Cloud Cost Estimation** — Compare approximate monthly & yearly infrastructure bills across **AWS**, **GCP**, and **Azure** with visual cost distribution charts
-- **Pre-Built Templates** — 5 industry-standard blueprints (E-Commerce API, High-Read URL Shortener, Event-Driven Order Pipeline, Media Streaming & Search, Serverless Auth & Payment API) with miniature SVG topology previews
+- **Pre-Built Templates** — 6 industry-standard blueprints (E-Commerce API, High-Read URL Shortener, Event-Driven Order Pipeline, Media Streaming & Search, Serverless Auth & Payment API, and Real-World Super-App Showcase) with miniature SVG topology previews
 - **Clerk Authentication & Multi-Tenancy** — Secure project isolation and session token verification
 - **Dual Light & Dark Theme** — Clean engineering aesthetics with system-preference support and zero-flash initialization
 

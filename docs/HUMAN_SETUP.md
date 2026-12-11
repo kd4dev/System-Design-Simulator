@@ -74,7 +74,7 @@ Visit [http://localhost:3000](http://localhost:3000) in your browser.
 ## Verification
 
 1. Sign up or log in using Clerk.
-2. Go to **Projects** to create a project, or open **Templates** to clone one of the 5 pre-built architectures.
+2. Go to **Projects** to create a project, or open **Templates** to clone one of the 6 pre-built architectures.
 3. Drag or click any of the 25 components onto the canvas (Clients, DNS, API Gateway, Load Balancers, Services, Lambda, Auth Service, Caches, Databases, Elasticsearch, Kafka, Queues, Rate Limiters, Circuit Breakers, Object Storage, Notification Service, External APIs).
 4. Select any node (or its pencil icon) to configure its capacity, replicas, or latency in the right inspector panel, or select any connection edge to set its traffic split percentage.
 5. Click **Run Simulation**, choose a traffic pattern (`constant`, `ramp`, `spike`, or `burst`), and inspect live node/edge telemetry, Recharts time-series graphs, bottlenecks, multi-cloud cost breakdown (**AWS / GCP / Azure**), and past runs via **History**.

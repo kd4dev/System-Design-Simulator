@@ -19,7 +19,7 @@ This walkthrough summarizes the active architecture, simulation modeling, UI cap
   * Overflow-safe Erlang-C M/M/c queueing (`app/simulation/queueing.py`), Little's Law, stateful Token Bucket rate limiters, bounded FIFO queues, harmonic read/write database pools, and 25 component simulator profiles.
   * Weighted edge traffic routing (`trafficPercentage`), per-edge live flow snapshots, cycle detection in `ValidationService`, and true ingress/critical-path aggregation in `MetricsCollector`.
   * Multi-cloud cost estimation across **AWS**, **GCP**, and **Azure** (`app/cost/providers/`).
-  * 5 pre-built blueprint templates (`app/services/templates.py`).
+  * 6 pre-built blueprint templates (`app/services/templates.py`), including a 20-node Real-World Super-App showcase.
 
 ---
 
@@ -33,7 +33,7 @@ This walkthrough summarizes the active architecture, simulation modeling, UI cap
   * Recharts time-series charts (throughput, queue depth, latency, error rate) and vertical cost distribution bars inside `SimulationResultsPanel` and `CostModal`.
   * `SimulationHistoryModal` lets users replay past MongoDB runs or compare any two runs side-by-side.
 * **Templates, Import/Export & Theme:**
-  * `/templates` displays miniature SVG topology previews for all 5 blueprints.
+  * `/templates` displays miniature SVG topology previews for all 6 blueprints.
   * JSON and YAML import/export with schema validation, shared `import-export.ts` utilities, `Cmd/Ctrl+K` Command Palette, and zero-flash Light/Dark/System theme switching.
 
 ---
@@ -42,5 +42,5 @@ This walkthrough summarizes the active architecture, simulation modeling, UI cap
 
 * **Zero Docker Dependency:** Runs natively with `uvicorn app.main:app --reload --port 8000` and `npm run dev`.
 * **Automated Tests & Checks:**
-  * **Backend:** `pytest -v` (22 tests) and `ruff check app/` (0 errors).
+  * **Backend:** `pytest -v` (23 tests) and `ruff check app/` (0 errors).
   * **Frontend:** `npx vitest run` (6 files, 15 tests), `npm run typecheck`, `npm run lint`, and `npm run build`.

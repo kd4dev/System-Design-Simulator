@@ -44,6 +44,6 @@ class RateLimiterSimulator(BaseComponentSimulator):
             latency_std=base_latency * 0.1,
             error_rate=error_rate,
             utilization=min(1.0, utilization),
-            queue_depth=self.burst_tokens,
+            queue_depth=0.0,
             dropped=dropped,
         )

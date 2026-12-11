@@ -34,7 +34,7 @@ apps/api/
 │   ├── services/            # Project, simulation, template, and validation services
 │   └── simulation/          # Queueing math, traffic generator, metrics, bottlenecks
 │       └── components/      # 25 component simulation profiles
-├── tests/                   # Pytest test suite (22 tests)
+├── tests/                   # Pytest test suite (23 tests)
 └── pyproject.toml           # Dependencies & project metadata
 ```
 
@@ -57,7 +57,7 @@ apps/api/
 | `GET` | `/api/simulations/{id}/results` | Fetch simulation summary, time series, and bottlenecks |
 | `POST` | `/api/simulations/{id}/cancel` | Cancel an active simulation |
 | `GET` | `/api/simulations/project/{id}` | List past simulations for a project |
-| `GET` | `/api/templates` | Retrieve 5 blueprint templates |
+| `GET` | `/api/templates` | Retrieve 6 blueprint templates |
 | `GET` | `/api/templates/{id}` | Retrieve a single template by ID |
 | `POST` | `/api/templates/{id}/use` | Clone a template into a new user project |
 | `POST` | `/api/cost/estimate` | Estimate monthly/yearly cost (`aws`, `gcp`, `azure`) |
