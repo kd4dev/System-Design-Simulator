@@ -40,12 +40,15 @@ export function useKeyboardShortcuts(onSaveManual?: () => void) {
         return;
       }
 
-      // Delete or Backspace -> Delete selected node
+      // Delete or Backspace -> Delete selected node or edge
       if (e.key === 'Delete' || e.key === 'Backspace') {
-        const selectedId = useEditorStore.getState().selectedNodeId;
-        if (selectedId) {
+        const { selectedNodeId, selectedEdgeId, deleteNode, deleteEdge } = useEditorStore.getState();
+        if (selectedNodeId) {
           e.preventDefault();
-          useEditorStore.getState().deleteNode(selectedId);
+          deleteNode(selectedNodeId);
+        } else if (selectedEdgeId) {
+          e.preventDefault();
+          deleteEdge(selectedEdgeId);
         }
       }
     };

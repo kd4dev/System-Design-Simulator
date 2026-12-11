@@ -1,36 +1,4 @@
-import { ComponentDefinition, ComponentType, ComponentCategory } from '../../types/editor';
-
-export const COMPONENT_DEFINITIONS: Record<ComponentType, ComponentDefinition> = {
-  'client': { type: 'client', label: 'Client', category: 'traffic', icon: 'User', description: 'Traffic source', defaultConfig: { type: 'browser' }, handles: [], color: '#3b82f6' },
-  'api-gateway': { type: 'api-gateway', label: 'API Gateway', category: 'traffic', icon: 'Network', description: 'Entry point for APIs', defaultConfig: { rateLimitPerSecond: 10000, authEnabled: true, loggingEnabled: true, timeout: 30000 }, handles: [], color: '#3b82f6' },
-  'load-balancer': { type: 'load-balancer', label: 'Load Balancer', category: 'traffic', icon: 'SplitSquareHorizontal', description: 'Distributes traffic', defaultConfig: { algorithm: 'round-robin', maxConnections: 50000, healthCheckInterval: 30 }, handles: [], color: '#3b82f6' },
-  'reverse-proxy': { type: 'reverse-proxy', label: 'Reverse Proxy', category: 'traffic', icon: 'ArrowLeftRight', description: 'Proxy server', defaultConfig: {}, handles: [], color: '#3b82f6' },
-  'cdn': { type: 'cdn', label: 'CDN', category: 'traffic', icon: 'Globe', description: 'Content Delivery Network', defaultConfig: { cacheHitRate: 0.90, edgeLocations: 50, ttl: 3600 }, handles: [], color: '#3b82f6' },
-  'server': { type: 'server', label: 'Server', category: 'compute', icon: 'Server', description: 'Compute server', defaultConfig: { instances: 1, cpuPerInstance: 2, memory: 4096 }, handles: [], color: '#10b981' },
-  'microservice': { type: 'microservice', label: 'Microservice', category: 'compute', icon: 'Box', description: 'Independent service', defaultConfig: { instances: 1, cpuPerInstance: 2, memory: 4096, requestsPerSecCapacity: 5000, avgProcessingTime: 20, failureRate: 0.001, autoscaling: false }, handles: [], color: '#10b981' },
-  'worker': { type: 'worker', label: 'Worker', category: 'compute', icon: 'Cpu', description: 'Background worker', defaultConfig: {}, handles: [], color: '#10b981' },
-  'container': { type: 'container', label: 'Container', category: 'compute', icon: 'Package', description: 'Docker container', defaultConfig: {}, handles: [], color: '#10b981' },
-  'postgresql': { type: 'postgresql', label: 'PostgreSQL', category: 'storage', icon: 'Database', description: 'Relational DB', defaultConfig: { readCapacity: 10000, writeCapacity: 5000, connectionLimit: 100, baseLatency: 5, replication: false }, handles: [], color: '#8b5cf6' },
-  'mysql': { type: 'mysql', label: 'MySQL', category: 'storage', icon: 'Database', description: 'Relational DB', defaultConfig: {}, handles: [], color: '#8b5cf6' },
-  'mongodb': { type: 'mongodb', label: 'MongoDB', category: 'storage', icon: 'Database', description: 'NoSQL DB', defaultConfig: {}, handles: [], color: '#8b5cf6' },
-  'object-storage': { type: 'object-storage', label: 'Object Storage', category: 'storage', icon: 'HardDrive', description: 'S3/Blob storage', defaultConfig: {}, handles: [], color: '#8b5cf6' },
-  'redis': { type: 'redis', label: 'Redis', category: 'performance', icon: 'Zap', description: 'In-memory cache', defaultConfig: { memory: 4096, hitRate: 0.85, readCapacity: 50000, writeCapacity: 25000, latency: 1 }, handles: [], color: '#ef4444' },
-  'kafka': { type: 'kafka', label: 'Kafka', category: 'other', icon: 'Repeat', description: 'Event streaming', defaultConfig: { partitions: 12, producerRate: 50000, consumerRate: 50000, retention: 168, processingLatency: 2 }, handles: [], color: '#f59e0b' },
-  'message-queue': { type: 'message-queue', label: 'Message Queue', category: 'other', icon: 'List', description: 'RabbitMQ/SQS', defaultConfig: {}, handles: [], color: '#f59e0b' },
-  'external-api': { type: 'external-api', label: 'External API', category: 'other', icon: 'Cloud', description: '3rd party API', defaultConfig: {}, handles: [], color: '#64748b' },
-  'cache': { type: 'cache', label: 'Cache', category: 'performance', icon: 'Zap', description: 'Generic cache', defaultConfig: {}, handles: [], color: '#ef4444' },
-  'rate-limiter': { type: 'rate-limiter', label: 'Rate Limiter', category: 'performance', icon: 'Shield', description: 'API Rate limiter', defaultConfig: {}, handles: [], color: '#ef4444' },
-};
-
-export const getComponentsByCategory = () => {
-  const grouped: Record<string, ComponentDefinition[]> = {};
-  Object.values(COMPONENT_DEFINITIONS).forEach(def => {
-    if (!grouped[def.category]) grouped[def.category] = [];
-    grouped[def.category].push(def);
-  });
-  return grouped;
-};
-
+import { ComponentDefinition, ComponentType } from '../../types/editor';
 import {
   User,
   Network,
@@ -48,8 +16,397 @@ import {
   List,
   Cloud,
   Shield,
+  Gauge,
+  Layers,
+  ShieldAlert,
+  Search,
+  KeyRound,
+  Bell,
+  Compass,
+  Workflow,
   type LucideIcon,
 } from 'lucide-react';
+
+export const COMPONENT_DEFINITIONS: Record<ComponentType, ComponentDefinition> = {
+  client: {
+    type: 'client',
+    label: 'Client',
+    category: 'traffic',
+    icon: 'User',
+    description: 'Incoming traffic source',
+    defaultConfig: {
+      requestsPerSecond: 1000,
+      trafficPattern: 'constant',
+      duration: 60,
+    },
+    handles: [],
+    color: '#3b82f6',
+  },
+  dns: {
+    type: 'dns',
+    label: 'DNS Resolver',
+    category: 'traffic',
+    icon: 'Compass',
+    description: 'Global Route 53 / DNS resolution',
+    defaultConfig: {
+      lookupLatency: 3.0,
+      capacity: 100000,
+      failureRate: 0.0001,
+    },
+    handles: [],
+    color: '#3b82f6',
+  },
+  'api-gateway': {
+    type: 'api-gateway',
+    label: 'API Gateway',
+    category: 'traffic',
+    icon: 'Network',
+    description: 'API routing and access control',
+    defaultConfig: {
+      rateLimitPerSecond: 10000,
+      baseLatency: 2.0,
+      timeout: 30000,
+      authEnabled: true,
+      loggingEnabled: true,
+    },
+    handles: [],
+    color: '#3b82f6',
+  },
+  'rate-limiter': {
+    type: 'rate-limiter',
+    label: 'Rate Limiter',
+    category: 'performance',
+    icon: 'Gauge',
+    description: 'Token-bucket spike protection',
+    defaultConfig: {
+      rateLimitPerSecond: 5000,
+      burstCapacity: 1000,
+      baseLatency: 1.0,
+    },
+    handles: [],
+    color: '#ef4444',
+  },
+  'circuit-breaker': {
+    type: 'circuit-breaker',
+    label: 'Circuit Breaker',
+    category: 'performance',
+    icon: 'ShieldAlert',
+    description: 'Trips open to prevent cascading collapse',
+    defaultConfig: {
+      maxThroughput: 15000,
+      failureThreshold: 0.3,
+      recoveryTimeout: 10,
+      baseLatency: 0.5,
+    },
+    handles: [],
+    color: '#ef4444',
+  },
+  'load-balancer': {
+    type: 'load-balancer',
+    label: 'Load Balancer',
+    category: 'traffic',
+    icon: 'SplitSquareHorizontal',
+    description: 'Distributes traffic across replicas',
+    defaultConfig: {
+      algorithm: 'round-robin',
+      maxConnections: 25000,
+      healthCheckInterval: 30,
+    },
+    handles: [],
+    color: '#3b82f6',
+  },
+  'reverse-proxy': {
+    type: 'reverse-proxy',
+    label: 'Reverse Proxy',
+    category: 'traffic',
+    icon: 'ArrowLeftRight',
+    description: 'Reverse proxy and TLS termination',
+    defaultConfig: {
+      maxConnections: 20000,
+      baseLatency: 1.0,
+    },
+    handles: [],
+    color: '#3b82f6',
+  },
+  cdn: {
+    type: 'cdn',
+    label: 'CDN',
+    category: 'traffic',
+    icon: 'Globe',
+    description: 'Edge caching content delivery network',
+    defaultConfig: {
+      cacheHitRate: 0.9,
+      edgeLocations: 50,
+      latency: 2.0,
+    },
+    handles: [],
+    color: '#3b82f6',
+  },
+  server: {
+    type: 'server',
+    label: 'Server',
+    category: 'compute',
+    icon: 'Server',
+    description: 'Monolithic or standalone compute node',
+    defaultConfig: {
+      instances: 1,
+      requestsPerSecCapacity: 2500,
+      avgProcessingTime: 30,
+      failureRate: 0.001,
+    },
+    handles: [],
+    color: '#10b981',
+  },
+  microservice: {
+    type: 'microservice',
+    label: 'Microservice',
+    category: 'compute',
+    icon: 'Box',
+    description: 'Scalable service replica group',
+    defaultConfig: {
+      instances: 2,
+      requestsPerSecCapacity: 2000,
+      avgProcessingTime: 20,
+      failureRate: 0.001,
+    },
+    handles: [],
+    color: '#10b981',
+  },
+  worker: {
+    type: 'worker',
+    label: 'Worker',
+    category: 'compute',
+    icon: 'Cpu',
+    description: 'Asynchronous task worker',
+    defaultConfig: {
+      instances: 2,
+      requestsPerSecCapacity: 500,
+      avgProcessingTime: 50,
+      failureRate: 0.002,
+    },
+    handles: [],
+    color: '#10b981',
+  },
+  container: {
+    type: 'container',
+    label: 'Container',
+    category: 'compute',
+    icon: 'Package',
+    description: 'Containerized service instance',
+    defaultConfig: {
+      instances: 2,
+      requestsPerSecCapacity: 1500,
+      avgProcessingTime: 25,
+      failureRate: 0.001,
+    },
+    handles: [],
+    color: '#10b981',
+  },
+  lambda: {
+    type: 'lambda',
+    label: 'Lambda / Serverless',
+    category: 'compute',
+    icon: 'Workflow',
+    description: 'Auto-scaling serverless compute',
+    defaultConfig: {
+      concurrencyLimit: 1000,
+      memory: 512,
+      avgProcessingTime: 45,
+      coldStartLatency: 250,
+    },
+    handles: [],
+    color: '#10b981',
+  },
+  'auth-service': {
+    type: 'auth-service',
+    label: 'Auth Service',
+    category: 'compute',
+    icon: 'KeyRound',
+    description: 'JWT verification and identity provider',
+    defaultConfig: {
+      tokenCapacity: 5000,
+      keyCacheHitRate: 0.9,
+      baseLatency: 8.0,
+    },
+    handles: [],
+    color: '#10b981',
+  },
+  postgresql: {
+    type: 'postgresql',
+    label: 'PostgreSQL',
+    category: 'storage',
+    icon: 'Database',
+    description: 'ACID relational database',
+    defaultConfig: {
+      readCapacity: 8000,
+      writeCapacity: 3000,
+      baseLatency: 8.0,
+      connectionLimit: 100,
+      replication: 1,
+    },
+    handles: [],
+    color: '#8b5cf6',
+  },
+  mysql: {
+    type: 'mysql',
+    label: 'MySQL',
+    category: 'storage',
+    icon: 'Database',
+    description: 'Relational database service',
+    defaultConfig: {
+      readCapacity: 8000,
+      writeCapacity: 3000,
+      baseLatency: 8.0,
+      connectionLimit: 100,
+      replication: 1,
+    },
+    handles: [],
+    color: '#8b5cf6',
+  },
+  mongodb: {
+    type: 'mongodb',
+    label: 'MongoDB',
+    category: 'storage',
+    icon: 'Database',
+    description: 'Document database (Atlas)',
+    defaultConfig: {
+      readCapacity: 12000,
+      writeCapacity: 5000,
+      baseLatency: 5.0,
+      connectionLimit: 200,
+      replication: 3,
+    },
+    handles: [],
+    color: '#8b5cf6',
+  },
+  'object-storage': {
+    type: 'object-storage',
+    label: 'Object Storage',
+    category: 'storage',
+    icon: 'HardDrive',
+    description: 'Scalable blob/S3 storage',
+    defaultConfig: {
+      readCapacity: 5000,
+      writeCapacity: 2000,
+      latency: 25.0,
+      failureRate: 0.0005,
+    },
+    handles: [],
+    color: '#8b5cf6',
+  },
+  elasticsearch: {
+    type: 'elasticsearch',
+    label: 'Elasticsearch',
+    category: 'storage',
+    icon: 'Search',
+    description: 'Full-text inverted index search cluster',
+    defaultConfig: {
+      shards: 5,
+      queryThroughput: 600,
+      indexLatency: 15.0,
+    },
+    handles: [],
+    color: '#8b5cf6',
+  },
+  redis: {
+    type: 'redis',
+    label: 'Redis Cache',
+    category: 'performance',
+    icon: 'Zap',
+    description: 'In-memory key-value cache',
+    defaultConfig: {
+      hitRate: 0.85,
+      readCapacity: 50000,
+      writeCapacity: 25000,
+      latency: 1.0,
+      memory: 4096,
+    },
+    handles: [],
+    color: '#ef4444',
+  },
+  cache: {
+    type: 'cache',
+    label: 'Cache',
+    category: 'performance',
+    icon: 'Zap',
+    description: 'Generic in-memory cache',
+    defaultConfig: {
+      hitRate: 0.8,
+      readCapacity: 40000,
+      writeCapacity: 20000,
+      latency: 1.5,
+      memory: 2048,
+    },
+    handles: [],
+    color: '#ef4444',
+  },
+  kafka: {
+    type: 'kafka',
+    label: 'Kafka',
+    category: 'other',
+    icon: 'Repeat',
+    description: 'Distributed event streaming log',
+    defaultConfig: {
+      consumerRate: 50000,
+      queueCapacity: 100000,
+      processingLatency: 2.0,
+    },
+    handles: [],
+    color: '#f59e0b',
+  },
+  'message-queue': {
+    type: 'message-queue',
+    label: 'Message Queue',
+    category: 'other',
+    icon: 'List',
+    description: 'FIFO message broker (RabbitMQ/SQS)',
+    defaultConfig: {
+      consumerRate: 15000,
+      queueCapacity: 50000,
+      processingLatency: 5.0,
+    },
+    handles: [],
+    color: '#f59e0b',
+  },
+  notification: {
+    type: 'notification',
+    label: 'Notification Service',
+    category: 'other',
+    icon: 'Bell',
+    description: 'Async email, SMS, and push dispatch',
+    defaultConfig: {
+      deliveryThroughput: 2000,
+      providerLatency: 35.0,
+      maxBuffer: 25000,
+    },
+    handles: [],
+    color: '#f59e0b',
+  },
+  'external-api': {
+    type: 'external-api',
+    label: 'External API',
+    category: 'other',
+    icon: 'Cloud',
+    description: 'Third-party SaaS or payment gateway',
+    defaultConfig: {
+      capacity: 1000,
+      latency: 120.0,
+      errorRate: 0.02,
+      timeout: 5000,
+    },
+    handles: [],
+    color: '#64748b',
+  },
+};
+
+export const getComponentsByCategory = () => {
+  const grouped: Record<string, ComponentDefinition[]> = {};
+  Object.values(COMPONENT_DEFINITIONS).forEach((def) => {
+    if (!grouped[def.category]) grouped[def.category] = [];
+    grouped[def.category].push(def);
+  });
+  return grouped;
+};
 
 const ICON_MAP: Record<string, LucideIcon> = {
   User,
@@ -68,6 +425,14 @@ const ICON_MAP: Record<string, LucideIcon> = {
   List,
   Cloud,
   Shield,
+  Gauge,
+  Layers,
+  ShieldAlert,
+  Search,
+  KeyRound,
+  Bell,
+  Compass,
+  Workflow,
 };
 
 export const getComponentIcon = (iconName: string): LucideIcon => {
@@ -77,4 +442,3 @@ export const getComponentIcon = (iconName: string): LucideIcon => {
 export const getDefaultConfig = (type: ComponentType) => {
   return COMPONENT_DEFINITIONS[type]?.defaultConfig || {};
 };
-

@@ -2,134 +2,85 @@
 
 ## Overview
 
-The System Design Simulator uses a **queueing-theory-based simulation engine** to model distributed system behavior. This is not a full discrete-event simulation; it is a predictive model suitable for educational purposes and architecture capacity planning.
+The **System Design Simulator** uses a mathematical, queueing-theory-based predictive simulation engine. It traverses the user's architecture graph using **NetworkX**, evaluating traffic propagation (including weighted edge splits), component saturation, queueing delays, bounded queue drops, error rates, and bottlenecks tick-by-tick across time.
+
+---
 
 ## Mathematical Model
 
-### M/M/c Queue
+### 1. M/M/c Queueing Model & Overflow-Safe Erlang-C
 
-Each component is modeled as an M/M/c queue:
-- **M** — Markovian (Poisson) arrivals
-- **M** — Markovian (exponential) service times
-- **c** — Number of servers (instances/replicas/connections)
+Components with finite parallel processing resources (Microservices, Servers, Workers, Containers, Databases, Search Shards) are modeled as M/M/c queues:
+- **M** (Markovian Arrival): Arrival rate $\lambda$ (requests/sec).
+- **M** (Markovian Service): Service rate $\mu$ per server/worker/connection.
+- **c** (Servers / Capacity): Replicas, instances, shards, or connection pool workers.
 
-For a single-server system (M/M/1):
-- Utilization: ρ = λ/μ
-- Average queue length: Lq = ρ² / (1 - ρ)
-- Average wait time: Wq = Lq / λ
+To prevent factorial overflow for high replica or connection counts ($c > 170$), `app/simulation/queueing.py` computes Erlang-C using the iterative Erlang-B recurrence:
 
-### Erlang-C Formula
+$$B(0, A) = 1, \quad B(k, A) = \frac{A \cdot B(k-1, A)}{k + A \cdot B(k-1, A)}$$
 
-For multi-server systems, the probability that a request must wait:
+$$C(c, A) = \frac{c \cdot B(c, A)}{c - A \cdot (1 - B(c, A))}$$
 
-```
-P(wait) = C(c, A) = (A^c / c!) * (1 / (1 - A/c)) / Σ(k=0 to c-1)(A^k / k!) + (A^c / c!) * (1 / (1 - A/c))
-```
+- **Mean Queue Length**: $L_q = C(c, A) \cdot \frac{\rho}{1 - \rho}$
+- **Mean Waiting Time (Little's Law)**: $W_q = \frac{L_q}{\lambda}$
 
-Where:
-- A = λ/μ (traffic intensity)
-- c = number of servers
-- λ = arrival rate
-- μ = service rate per server
+### 2. Stateful Token Bucket (Rate Limiter)
 
-### Little's Law
+`RateLimiterSimulator` maintains burst token state (`burst_tokens`) across time steps:
+- Sustained refill rate: `rateLimitPerSecond` ($r$ req/s)
+- Burst capacity reserve: `burstCapacity` ($B$ tokens)
+- When arrival rate $\le r$, spare capacity refills `burst_tokens` up to $B$.
+- When arrival rate $> r$, excess requests draw from `burst_tokens`; requests exceeding $r \cdot \Delta t + \text{burst\_tokens}$ are dropped and reflected in `error_rate`.
 
-L = λW — the average number in the system equals the arrival rate times the average time in the system.
+### 3. Bounded FIFO Queues & Harmonic Read/Write Database Pools
 
-## Simulation Loop
+- **Message Queues / Kafka / Notification Services** enforce `queueCapacity` / `maxBuffer`: when incoming volume exceeds remaining buffer space, overflow requests are dropped and counted in `dropped` and `error_rate`.
+- **Databases** (`PostgreSQL`, `MySQL`, `MongoDB`) scale read capacity with read replicas (`replication`) while keeping write capacity bounded by the primary node, combining read/write limits harmonically based on `readRatio` and queueing across `connectionLimit` using M/M/c.
+- **Caches & CDNs** evaluate `hitRate` / `cacheHitRate` and capacity limits internally, forwarding only cache misses (`throughput * (1 - hitRate)`) downstream.
 
-1. **Traffic Generation** — At each time step, generate requests based on the configured traffic pattern
-2. **Graph Traversal** — Process nodes in topological order through the architecture graph
-3. **Component Processing** — At each node, compute arrival rate, service rate, and utilization
-4. **Traffic Distribution** — Forward processed requests to downstream nodes
-5. **Metrics Collection** — Record per-node and aggregate metrics
+### 4. Weighted Edge Routing & System-Wide Metrics
 
-### Time Stepping
+- **Edge Weights**: Outgoing edges from any node can specify `config.trafficPercentage` (or `weight`). When omitted, traffic splits equally across outgoing edges. Each snapshot records `edges[edgeId] = { rps, utilization }` so the UI renders live RPS badges and utilization heat colors.
+- **System-Wide Aggregation** (`MetricsCollector.summarize()`):
+  - `total_requests`, `avg_throughput`, and `peak_throughput` measure true system ingress rather than summing per-hop throughput across components.
+  - `avg_latency` and percentiles (`p50`/`p90`/`p95`/`p99`) measure critical-path end-to-end latency across traversed paths rather than averaging zero-latency clients with backend stores.
+- **Cyclic Graphs**: `ValidationService` warns on cycles and self-loops; `SimulationEngine` resolves cyclic graphs using BFS traversal from entry points.
 
-Default time step: Δt = 0.1 seconds
+---
 
-At each step:
-- Current traffic rate is computed from the traffic pattern
-- Small Gaussian noise (σ = 2% of rate) added for realism
-- Requests flow through the directed graph
+## Component Simulation Profiles (25 Components)
 
-### Traffic Patterns
+| Component Type | Model / Strategy | Key Simulation Behavior |
+|---|---|---|
+| **Client** | Ingress Source | Generates `constant`, `ramp`, `spike`, `burst`, or `custom` load profiles |
+| **DNS Resolver** | Global Resolver | Low lookup latency (`lookupLatency`) and high resolver capacity |
+| **API Gateway** | Throttling Proxy | Enforces `rateLimitPerSecond` plus auth/logging latency overhead |
+| **Load Balancer / Reverse Proxy** | Flow Distributor | Forwards up to `maxConnections` with low routing overhead |
+| **CDN** | Edge Caching Layer | Capacity scales with `edgeLocations`; forwards misses downstream |
+| **Server / Microservice / Worker / Container** | M/M/c Queue | Multi-replica scaling via Erlang-C; drops excess above capacity |
+| **Lambda / Serverless** | Concurrency + Cold Start | Caps concurrent executions; applies cold-start penalties on traffic surges |
+| **Auth Service** | Identity Provider | Models token verification capacity and `keyCacheHitRate` fast-path |
+| **PostgreSQL / MySQL / MongoDB** | Harmonic Read/Write M/M/c | Read replicas scale reads; connection pool queueing via Erlang-C |
+| **Object Storage** | Blob Store | Models combined read/write IOPS throttling and transfer latency |
+| **Elasticsearch** | Sharded Search Cluster | Scales throughput by `shards` using M/M/c queueing |
+| **Redis / Cache** | Bounded Hit/Miss Cache | Enforces read/write capacity and queue limits; forwards misses downstream |
+| **Rate Limiter** | Stateful Token Bucket | Sustains `rateLimitPerSecond` and absorbs spikes with `burstCapacity` |
+| **Circuit Breaker** | Trip Switch | Trips open when overload exceeds `failureThreshold` and recovers after `recoveryTimeout` |
+| **Kafka / Message Queue** | Bounded FIFO Buffer | Buffers spikes up to `queueCapacity`, drains at `consumerRate`, drops overflow |
+| **Notification Service** | Async Dispatch Buffer | Models provider latency and bounded batch delivery throughput |
+| **External API** | Rate-Capped Dependency | Enforces third-party quota and intrinsic `errorRate` |
 
-| Pattern | Behavior |
-|---------|----------|
-| Constant | Fixed rate throughout duration |
-| Ramp | Linear increase from start_rate to end_rate |
-| Burst | Periodic bursts: base_rate with burst_rate spikes |
-| Spike | Sudden spike at spike_at time |
-| Custom | User-defined segments with arbitrary rates |
-
-## Component Behaviors
-
-### Service/Microservice
-- M/M/c queue with configurable instances
-- Service rate = requestsPerSecCapacity per instance
-- When saturated (ρ ≥ 1): drops excess requests, error_rate proportional to overflow
-
-### Database (PostgreSQL/MySQL/MongoDB)
-- M/M/c queue where c = connectionLimit
-- Higher base latency (5-15ms)
-- Replication: +20% capacity, +2ms latency
-
-### Cache (Redis)
-- Splits traffic by hitRate
-- Hits: served at cache latency (1-2ms)
-- Misses: forwarded to downstream nodes
-- Only miss traffic propagates through the graph
-
-### CDN
-- Similar to cache: splits by cacheHitRate
-- Hits served at edge (1-2ms latency)
-- Misses forwarded to origin
-
-### Load Balancer
-- Passthrough with minimal latency (0.5ms)
-- Distributes traffic evenly to downstream
-- Drops excess if arrival > maxConnections
-
-### API Gateway
-- Rate limiting: drops if arrival > rateLimitPerSecond
-- Additional latency for auth (+1ms) and logging (+0.5ms)
-
-### Message Queue (Kafka)
-- Absorbs bursts: if arrival > consumerRate, queue grows
-- Throughput = min(arrival, consumerRate)
-- Latency increases with queue depth
-
-## Deterministic Mode
-
-Setting a `seed` in simulation config ensures reproducible results:
-- NumPy random generator seeded with the provided value
-- Same architecture + config + seed → same results
-- Useful for debugging and scenario comparison
+---
 
 ## Bottleneck Detection
 
-After simulation, bottlenecks are detected based on:
+`BottleneckDetector` inspects per-node summary metrics and flags:
+- **High Utilization** (`avg_utilization > 0.85` medium, `> 0.95` high)
+- **Queue Growth** (`max_queue_depth > 50` medium, `> 150` high)
+- **Elevated Request Failures** (`avg_error_rate > 0.05` medium, `> 0.15` high)
 
-| Condition | Severity | Threshold |
-|-----------|----------|-----------|
-| CPU/Utilization | Critical | > 95% |
-| CPU/Utilization | Warning | > 80% |
-| Queue Growth | Warning | max_queue > 100 |
-| Error Rate | Critical | > 5% |
-| Error Rate | Warning | > 1% |
+---
 
-Each bottleneck includes:
-- **Reason** — Why the component is a bottleneck
-- **Impact** — How it affects the system
-- **Mitigation** — Suggested improvements
+## Deterministic Seeding
 
-## Assumptions and Limitations
-
-1. **Steady-state approximation** — Metrics are computed assuming quasi-steady-state at each time step
-2. **No network simulation** — Inter-component network latency is not modeled separately
-3. **Simplified load balancing** — Traffic is distributed evenly (no weighted routing)
-4. **No persistent state** — Components don't maintain state between time steps (except queues)
-5. **Gaussian noise** — Latency noise is Gaussian; real systems have heavier tails
-6. **No cascading failures** — A saturated component doesn't trigger upstream failures
-7. **Approximate pricing** — Cost estimates use static pricing tables, not live API data
+Providing an integer `seed` seeds NumPy's `default_rng(seed)` so repeated runs of the same topology and traffic parameters produce reproducible results.

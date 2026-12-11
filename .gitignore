@@ -18,6 +18,13 @@ build/
 .env
 .env.local
 .env.*.local
+apps/web/.env
+apps/web/.env.local
+apps/api/.env
+apps/api/.env.local
+!.env.example
+!apps/web/.env.example
+!apps/api/.env.example
 
 # IDE
 .vscode/

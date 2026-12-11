@@ -1,5 +1,35 @@
-export interface NodePosition { x: number; y: number; }
-export type ComponentType = 'client' | 'api-gateway' | 'load-balancer' | 'reverse-proxy' | 'cdn' | 'server' | 'microservice' | 'worker' | 'container' | 'postgresql' | 'mysql' | 'mongodb' | 'object-storage' | 'redis' | 'kafka' | 'message-queue' | 'external-api' | 'cache' | 'rate-limiter';
+export interface NodePosition {
+  x: number;
+  y: number;
+}
+
+export type ComponentType =
+  | 'client'
+  | 'dns'
+  | 'api-gateway'
+  | 'load-balancer'
+  | 'reverse-proxy'
+  | 'cdn'
+  | 'server'
+  | 'microservice'
+  | 'worker'
+  | 'container'
+  | 'lambda'
+  | 'auth-service'
+  | 'postgresql'
+  | 'mysql'
+  | 'mongodb'
+  | 'object-storage'
+  | 'elasticsearch'
+  | 'redis'
+  | 'cache'
+  | 'rate-limiter'
+  | 'circuit-breaker'
+  | 'kafka'
+  | 'message-queue'
+  | 'notification'
+  | 'external-api';
+
 export type ComponentCategory = 'traffic' | 'compute' | 'storage' | 'performance' | 'other';
 export type NodeStatus = 'healthy' | 'warning' | 'hot' | 'critical' | 'idle';
 
@@ -10,9 +40,16 @@ export interface ArchitectureNode {
   data: {
     label: string;
     componentType: ComponentType;
-    config: any;
+    config: Record<string, any>;
     status?: NodeStatus;
-    metrics?: any;
+    metrics?: {
+      throughput: number;
+      latency: number;
+      utilization: number;
+      queue_depth: number;
+      error_rate: number;
+      dropped?: number;
+    };
   };
 }
 
@@ -25,36 +62,57 @@ export interface ArchitectureEdge {
   label?: string;
   type?: string;
   animated?: boolean;
+  config?: {
+    trafficPercentage?: number;
+    weight?: number;
+  };
 }
 
 export interface ArchitectureDefinition {
+  schemaVersion?: string;
   nodes: ArchitectureNode[];
   edges: ArchitectureEdge[];
-  version: string;
+  version?: string;
+  settings?: Record<string, any>;
 }
 
 export interface TrafficSegment {
-  duration: number;
+  startTime: number;
+  endTime: number;
   rate: number;
 }
+
 export interface TrafficPattern {
   type: 'constant' | 'ramp' | 'burst' | 'spike' | 'custom';
   rate?: number;
-  duration?: number;
+  start_rate?: number;
+  end_rate?: number;
+  base_rate?: number;
+  burst_rate?: number;
+  burst_duration?: number;
+  burst_interval?: number;
+  spike_rate?: number;
+  spike_at?: number;
   segments?: TrafficSegment[];
 }
+
 export interface SimulationSettings {
-  pattern: TrafficPattern;
+  trafficPattern: TrafficPattern;
+  duration: number;
   seed?: number;
-  name?: string;
+  timeStep?: number;
 }
 
 export interface ValidationError {
   nodeId?: string;
+  edgeId?: string;
   severity: 'warning' | 'error';
   message: string;
+  suggestion?: string;
 }
+
 export interface ValidationResult {
   valid: boolean;
   errors: ValidationError[];
+  warnings?: ValidationError[];
 }

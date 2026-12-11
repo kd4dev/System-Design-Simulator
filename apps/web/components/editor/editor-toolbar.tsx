@@ -1,13 +1,13 @@
 'use client';
 import React, { useState, useRef } from 'react';
-import { 
-  Play, 
-  Save, 
-  Undo, 
-  Redo, 
-  DollarSign, 
-  CheckCircle2, 
-  Download, 
+import yaml from 'js-yaml';
+import {
+  Play,
+  Save,
+  Undo,
+  Redo,
+  DollarSign,
+  Download,
   Upload,
   ArrowLeft,
   ShieldCheck,
@@ -16,12 +16,16 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
+  History,
+  FileCode2,
 } from 'lucide-react';
 import { useEditorStore } from '../../stores/editor-store';
 import { Button } from '../ui/button';
 import { CostModal } from '../cost/cost-modal';
 import { ValidationModal } from './validation-modal';
+import { SimulationHistoryModal } from './simulation-history-modal';
 import { importExportApi } from '../../lib/api-services';
+import { SimulationResult } from '../../types/api';
 import { toast } from '../../stores/toast-store';
 import Link from 'next/link';
 
@@ -30,6 +34,7 @@ interface EditorToolbarProps {
   projectId: string;
   onSimulate: () => void;
   onSaveManual: () => void;
+  onLoadHistoricalResult?: (result: SimulationResult) => void;
   isLeftOpen?: boolean;
   onToggleLeft?: () => void;
   isRightOpen?: boolean;
@@ -41,6 +46,7 @@ export function EditorToolbar({
   projectId,
   onSimulate,
   onSaveManual,
+  onLoadHistoricalResult,
   isLeftOpen,
   onToggleLeft,
   isRightOpen,
@@ -56,6 +62,7 @@ export function EditorToolbar({
 
   const [showCostModal, setShowCostModal] = useState(false);
   const [showValidationModal, setShowValidationModal] = useState(false);
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -71,13 +78,8 @@ export function EditorToolbar({
         content = res.data;
         if (res.filename) filename = res.filename;
       } catch {
-        // Fallback to client-side export
         const arch = useEditorStore.getState().getSerializableArchitecture();
-        if (format === 'json') {
-          content = JSON.stringify(arch, null, 2);
-        } else {
-          content = JSON.stringify(arch, null, 2); // Fallback JSON
-        }
+        content = format === 'yaml' ? yaml.dump(arch) : JSON.stringify(arch, null, 2);
       }
 
       const mimeType = format === 'json' ? 'application/json' : 'text/yaml';
@@ -106,7 +108,7 @@ export function EditorToolbar({
     try {
       const text = await file.text();
       const format = file.name.endsWith('.yaml') || file.name.endsWith('.yml') ? 'yaml' : 'json';
-      
+
       const res = await importExportApi.importArch(text, format);
       if (res.architecture) {
         useEditorStore.getState().loadArchitecture(res.architecture);
@@ -127,15 +129,14 @@ export function EditorToolbar({
 
   return (
     <>
-      <header className="h-14 border-b border-white/5 flex items-center justify-between px-4 bg-[#050505] shadow-sm z-20 select-none">
-        {/* Left Side: Back button, Left Panel Toggle, Project Title, and Undo/Redo */}
-        <div className="flex items-center gap-3">
+      <header className="h-12 border-b border-slate-200 dark:border-[#1e2330] flex items-center justify-between px-3 bg-white dark:bg-[#0c0e14] z-20 select-none transition-colors">
+        <div className="flex items-center gap-2.5">
           <Link
             href="/projects"
-            className="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+            className="w-7 h-7 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800/60 transition-colors"
             title="Back to Projects"
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft size={15} />
           </Link>
 
           {onToggleLeft && (
@@ -143,105 +144,111 @@ export function EditorToolbar({
               variant="ghost"
               size="sm"
               onClick={onToggleLeft}
-              className={`h-8 px-2 rounded-lg text-xs gap-1.5 transition-colors ${
+              className={`h-7 px-2 rounded-lg text-xs gap-1.5 transition-colors ${
                 isLeftOpen
-                  ? 'bg-blue-600/10 text-blue-400 border border-blue-500/20'
-                  : 'text-slate-400 hover:text-white hover:bg-white/10'
+                  ? 'bg-slate-100 text-slate-900 border border-slate-200 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700/60'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800/40'
               }`}
               title={isLeftOpen ? 'Collapse Component Palette' : 'Expand Component Palette'}
             >
-              {isLeftOpen ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />}
-              <span className="hidden sm:inline font-medium text-[11px]">Components</span>
+              {isLeftOpen ? <PanelLeftClose size={13} /> : <PanelLeftOpen size={13} />}
+              <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-wider">Palette</span>
             </Button>
           )}
 
-          <div className="h-4 w-[1px] bg-white/10" />
+          <div className="h-3.5 w-[1px] bg-slate-200 dark:bg-[#1e2330]" />
 
-          <div className="flex flex-col justify-center">
-            <h1 className="font-bold text-sm text-slate-100 max-w-[250px] truncate">
+          <div className="flex items-center gap-2">
+            <h1 className="font-semibold text-xs text-slate-900 dark:text-zinc-100 max-w-[200px] truncate">
               {projectName || 'System Architecture'}
             </h1>
-            <div className="text-[10px] flex items-center gap-1.5 mt-0.5">
+
+            <div className="text-[10px] flex items-center gap-1 font-mono">
               {isSaving ? (
-                <span className="text-blue-400 flex items-center gap-1.5 font-medium">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
-                  </span>
-                  Saving...
+                <span className="text-blue-500 dark:text-blue-400 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-500 dark:bg-blue-400 animate-pulse" /> Saving...
                 </span>
               ) : saveError ? (
-                <span className="text-red-400 flex items-center gap-1 font-medium">
-                  <AlertCircle size={10} /> Save failed
+                <span className="text-red-500 dark:text-red-400 flex items-center gap-1">
+                  <AlertCircle size={10} /> Error
                 </span>
               ) : isDirty ? (
-                <span className="text-amber-400 flex items-center gap-1 font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" /> Unsaved changes
+                <span className="text-amber-500 dark:text-amber-400 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400" /> Unsaved
                 </span>
               ) : (
-                <span className="text-slate-500 flex items-center gap-1 font-medium">
-                  <CheckCircle2 size={10} className="text-emerald-500" /> Saved
+                <span className="text-slate-500 dark:text-zinc-500 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Saved
                 </span>
               )}
             </div>
           </div>
 
-          <div className="h-4 w-[1px] bg-white/10 ml-2" />
+          <div className="h-3.5 w-[1px] bg-slate-200 dark:bg-[#1e2330] ml-1" />
 
-          <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl">
+          <div className="flex items-center gap-0.5 bg-slate-50 dark:bg-[#12151e] border border-slate-200 dark:border-[#1e2330] p-0.5 rounded-lg">
             <Button
               variant="ghost"
               size="sm"
               onClick={undo}
               disabled={!canUndo}
-              className="h-7 w-7 p-0 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"
+              className="h-6 w-6 p-0 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800 disabled:opacity-25"
               title="Undo (Cmd+Z)"
             >
-              <Undo size={14} />
+              <Undo size={12} />
             </Button>
             <Button
               variant="ghost"
               size="sm"
               onClick={redo}
               disabled={!canRedo}
-              className="h-7 w-7 p-0 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"
+              className="h-6 w-6 p-0 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800 disabled:opacity-25"
               title="Redo (Cmd+Shift+Z)"
             >
-              <Redo size={14} />
+              <Redo size={12} />
             </Button>
-            <div className="w-[1px] h-4 bg-white/10 mx-1" />
+            <div className="w-[1px] h-3 bg-slate-200 dark:bg-[#1e2330] mx-0.5" />
             <Button
               variant="ghost"
               size="sm"
               onClick={onSaveManual}
               disabled={!isDirty || isSaving}
-              className="h-7 px-2.5 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-white/10 gap-1.5 disabled:opacity-30 disabled:hover:bg-transparent font-medium"
+              className="h-6 px-2 rounded-md text-[11px] text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800 gap-1 disabled:opacity-25 font-medium"
               title="Save Now (Cmd+S)"
             >
-              <Save size={14} /> Save
+              <Save size={12} /> Save
             </Button>
           </div>
         </div>
 
-        {/* Right Side: Tools & Actions */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl mr-2">
+          <div className="flex items-center gap-0.5 bg-slate-50 dark:bg-[#12151e] border border-slate-200 dark:border-[#1e2330] p-0.5 rounded-lg">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setShowValidationModal(true)}
-              className="h-7 gap-1.5 text-xs text-slate-300 hover:text-white hover:bg-white/10 rounded-lg font-medium"
+              className="h-6 px-2 gap-1 text-[11px] text-slate-700 hover:text-slate-900 hover:bg-slate-200/60 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-800 rounded-md font-medium"
             >
-              <ShieldCheck size={14} className="text-emerald-400" /> Validate
+              <ShieldCheck size={12} className="text-emerald-500 dark:text-emerald-400" /> Validate
             </Button>
 
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setShowCostModal(true)}
-              className="h-7 gap-1.5 text-xs text-slate-300 hover:text-white hover:bg-white/10 rounded-lg font-medium"
+              className="h-6 px-2 gap-1 text-[11px] text-slate-700 hover:text-slate-900 hover:bg-slate-200/60 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-800 rounded-md font-medium"
             >
-              <DollarSign size={14} className="text-blue-400" /> Cost
+              <DollarSign size={12} className="text-blue-500 dark:text-blue-400" /> Cost
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowHistoryModal(true)}
+              className="h-6 px-2 gap-1 text-[11px] text-slate-700 hover:text-slate-900 hover:bg-slate-200/60 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-800 rounded-md font-medium"
+              title="Simulation History & Run Comparison"
+            >
+              <History size={12} className="text-purple-500 dark:text-purple-400" /> History
             </Button>
 
             <input
@@ -257,10 +264,10 @@ export function EditorToolbar({
               size="sm"
               onClick={() => fileInputRef.current?.click()}
               disabled={isImporting}
-              className="h-7 gap-1.5 text-xs text-slate-300 hover:text-white hover:bg-white/10 rounded-lg font-medium"
+              className="h-6 px-2 gap-1 text-[11px] text-slate-700 hover:text-slate-900 hover:bg-slate-200/60 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-800 rounded-md font-medium"
               title="Import Architecture (JSON or YAML)"
             >
-              <Upload size={14} /> Import
+              <Upload size={12} /> Import
             </Button>
 
             <Button
@@ -268,28 +275,39 @@ export function EditorToolbar({
               size="sm"
               onClick={() => handleExport('json')}
               disabled={isExporting}
-              className="h-7 gap-1.5 text-xs text-slate-300 hover:text-white hover:bg-white/10 rounded-lg font-medium"
+              className="h-6 px-2 gap-1 text-[11px] text-slate-700 hover:text-slate-900 hover:bg-slate-200/60 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-800 rounded-md font-medium"
               title="Export Architecture JSON"
             >
-              <Download size={14} /> Export
+              <Download size={12} /> JSON
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleExport('yaml')}
+              disabled={isExporting}
+              className="h-6 px-2 gap-1 text-[11px] text-slate-700 hover:text-slate-900 hover:bg-slate-200/60 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-800 rounded-md font-medium"
+              title="Export Architecture YAML"
+            >
+              <FileCode2 size={12} /> YAML
             </Button>
 
             {onToggleRight && (
               <>
-                <div className="w-[1px] h-4 bg-white/10 mx-0.5" />
+                <div className="w-[1px] h-3 bg-slate-200 dark:bg-[#1e2330] mx-0.5" />
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={onToggleRight}
-                  className={`h-7 px-2 rounded-lg text-xs gap-1.5 transition-colors ${
+                  className={`h-6 px-2 rounded-md text-[11px] gap-1 transition-colors ${
                     isRightOpen
-                      ? 'bg-purple-600/15 text-purple-300 border border-purple-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-white/10'
+                      ? 'bg-slate-100 text-slate-900 border border-slate-200 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700/60'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800/40'
                   }`}
-                  title={isRightOpen ? 'Collapse Properties Inspector' : 'Expand Properties Inspector'}
+                  title={isRightOpen ? 'Collapse Inspector' : 'Expand Inspector'}
                 >
-                  {isRightOpen ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
-                  <span className="hidden sm:inline font-medium text-[11px]">Inspector</span>
+                  {isRightOpen ? <PanelRightClose size={12} /> : <PanelRightOpen size={12} />}
+                  <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-wider">Inspector</span>
                 </Button>
               </>
             )}
@@ -298,20 +316,26 @@ export function EditorToolbar({
           <Button
             size="sm"
             onClick={onSimulate}
-            className="h-9 rounded-xl px-4 gap-2 text-xs bg-white hover:bg-slate-200 text-black font-bold shadow-[0_0_15px_rgba(255,255,255,0.15)] transition-all duration-300"
+            className="h-7 rounded-lg px-3 gap-1.5 text-xs bg-slate-900 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-black font-semibold transition-all duration-150 shadow-sm"
           >
-            <Play size={14} fill="currentColor" /> Run Simulation
+            <Play size={11} fill="currentColor" /> Run Simulation
           </Button>
         </div>
       </header>
 
-      {/* Modals */}
       {showCostModal && <CostModal onClose={() => setShowCostModal(false)} />}
       {showValidationModal && (
-        <ValidationModal 
-          projectId={projectId} 
-          onClose={() => setShowValidationModal(false)} 
+        <ValidationModal
+          projectId={projectId}
+          onClose={() => setShowValidationModal(false)}
           onProceedToSimulate={onSimulate}
+        />
+      )}
+      {showHistoryModal && (
+        <SimulationHistoryModal
+          projectId={projectId}
+          onClose={() => setShowHistoryModal(false)}
+          onLoadRun={(res) => onLoadHistoricalResult?.(res)}
         />
       )}
     </>

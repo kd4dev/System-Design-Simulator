@@ -2,11 +2,30 @@ import pytest
 
 
 @pytest.mark.asyncio
-async def test_register(client):
-    response = await client.post("/api/auth/register", json={
-        "email": "test@example.com",
-        "username": "testuser",
-        "password": "password"
-    })
-    # Since we don't mock DB in this simple file, we expect 500 or 400 or a failure without running DB
-    assert response.status_code in [200, 201, 400, 500]
+async def test_unauthorized_request_rejected(client):
+    """Requests without a token must return 401 Unauthorized."""
+    response = await client.get("/api/projects")
+    assert response.status_code == 401
+    assert "detail" in response.json()
+
+
+@pytest.mark.asyncio
+async def test_invalid_token_rejected(client):
+    """Requests with malformed token must return 401 Unauthorized."""
+    response = await client.get(
+        "/api/projects",
+        headers={"Authorization": "Bearer totally_invalid_garbage_token"},
+    )
+    assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_valid_token_accepted(client, make_token):
+    """Requests with valid token containing user ID are authenticated."""
+    token = make_token(user_id="user_clerk_test_999")
+    response = await client.get(
+        "/api/projects",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 200
+    assert response.json() == []

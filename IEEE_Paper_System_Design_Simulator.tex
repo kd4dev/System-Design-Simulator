@@ -1,0 +1,105 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{System Design Simulator: A Full-Stack Web-Based Framework for Interactive Distributed Architecture Modeling, Queueing-Theoretic Load Simulation, and Cloud Cost Estimation}
+
+\author{
+\IEEEauthorblockN{Prof. Nilesh Korade}
+\IEEEauthorblockA{\textit{Dept. of CSE (Artificial Intelligence)} \\
+\textit{Vishwakarma Institute of Technology, Pune} \\
+nilesh.korade@vit.edu}
+\and
+\IEEEauthorblockN{Tejas Balinge}
+\IEEEauthorblockA{\textit{Dept. of CSE (Artificial Intelligence)} \\
+\textit{Vishwakarma Institute of Technology, Pune} \\
+tejas.balinge24@vit.edu}
+\and
+\IEEEauthorblockN{Abhishek Badave}
+\IEEEauthorblockA{\textit{Dept. of CSE (Artificial Intelligence)} \\
+\textit{Vishwakarma Institute of Technology, Pune} \\
+abhishek.badave24@vit.edu}
+\and
+\IEEEauthorblockN{Pratik Bargal}
+\IEEEauthorblockA{\textit{Dept. of CSE (Artificial Intelligence)} \\
+\textit{Vishwakarma Institute of Technology, Pune} \\
+pratik.bargal24@vit.edu}
+\and
+\IEEEauthorblockN{Kedar Baswade}
+\IEEEauthorblockA{\textit{Dept. of CSE (Artificial Intelligence)} \\
+\textit{Vishwakarma Institute of Technology, Pune} \\
+kedar.baswade24@vit.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+Designing scalable distributed software architectures requires reasoning simultaneously about network topology, queueing bottlenecks, tail latency degradation, and cloud infrastructure cost. While static diagramming tools lack quantitative performance modeling and live load-testing frameworks require fully provisioned deployments, existing discrete-event simulators impose steep operational complexity unsuitable for rapid interactive design. This paper presents System Design Simulator, a full-stack, multi-tenant web platform that unifies visual topology editing, queueing-theoretic discrete-time simulation, automated bottleneck diagnosis, and on-demand cloud cost estimation within a browser-native engineering workspace. The frontend, constructed with Next.js 15, React 19, React Flow, and Zustand, provides a drag-and-drop canvas of 19 architectural components with 1.5 s debounced auto-save and a synchronized digital-clock playback engine (1x–10x speed). The asynchronous FastAPI backend enforces cryptographic Clerk JWT verification and multi-tenant isolation over MongoDB Atlas via PyMongo Async, while a NetworkX-based simulation engine evaluates directed acyclic topologies using M/M/c multi-server queues, Erlang-C waiting probabilities, Little's Law, cache hit/miss traffic splitting, and token-bucket throttling. Experimental evaluation demonstrates deterministic, bit-exact reproducibility and sub-60 ms simulation execution even for 50-node architectures over 300 s horizons (58.06 ms mean runtime). On an E-Commerce API benchmark at 16,000 req/s, scaling microservice replicas from 3 to 4 eliminates a 6.50% error rate and reduces mean latency by 99.6% (from 5,340.95 ms to 21.44 ms) for an incremental AWS cost of $35.00/month, while an 80% Redis cache hit rate reduces downstream PostgreSQL latency from 22,429.82 ms to 9.18 ms.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Distributed Systems, System Design, Queueing Theory, M/M/c Model, Erlang-C, Discrete-Time Simulation, Cloud Cost Estimation, FastAPI, Next.js, React Flow, MongoDB Atlas, Bottleneck Detection
+\end{IEEEkeywords}
+
+\section{Introduction}
+Modern cloud-native applications rely on deeply interconnected distributed architectures combining edge content delivery networks, API gateways, rate limiters, horizontally scaled microservices, in-memory caches, relational and NoSQL databases, and asynchronous message brokers. Reasoning about the runtime behavior of these topologies prior to deployment is notoriously difficult. Small configuration missteps---such as omitting a read cache ahead of an I/O-bound database or under-provisioning microservice replicas---routinely trigger nonlinear tail-latency spikes, queue saturation, and cascading request drops~\cite{dean2013tail,kleppmann2017ddia}.
+
+\textbf{System Design Simulator} bridges the gap between static diagramming tools and heavyweight discrete-event simulators or live load-testing clusters. Its primary contributions include: (i) a multi-tenant full-stack web architecture using Next.js 15, React 19, React Flow, Zustand, FastAPI, Clerk JWT authentication, and MongoDB Atlas; (ii) a canonical JSON architecture schema (\texttt{schemaVersion: "1.0"}) covering 19 component types and structural topology validation; (iii) a deterministic discrete-time queueing simulation engine built atop NetworkX, NumPy, and SciPy modeling $M/M/c$ queues, Erlang-C probabilities, Little's Law, cache hit/miss traffic splitting, and rate limiters; (iv) a synchronized digital-clock playback controller ($1\times$--$10\times$); and (v) an integrated AWS on-demand cost estimation engine.
+
+\section{Literature Review}
+Kleinrock~\cite{kleinrock1975} formalized Markovian queueing theory, while Little~\cite{little1961} proved $L = \lambda W$ and Erlang~\cite{erlang1917} established multi-server delay probabilities. Lazowska et al.~\cite{lazowska1984} and Franks et al.~\cite{franks2009lqn} extended queueing networks to multi-tier software contention. Discrete-event simulators such as CloudSim~\cite{calheiros2011cloudsim} and ns-3~\cite{riley2010ns3} provide packet- or VM-level accuracy at the cost of programmatic setup and zero interactive visual editing. Modern reactive web tooling (Next.js~\cite{nextjs}, React Flow~\cite{reactflow}, FastAPI~\cite{fastapi}, NetworkX~\cite{networkx}, PyMongo Async~\cite{pymongo}) enables browser-native visual design coupled to fast analytical simulation.
+
+\section{Problem Statement and Proposed System}
+No open, zero-Docker full-stack platform simultaneously integrates drag-and-drop distributed architecture authoring, deterministic queueing simulation, automated bottleneck mitigation advice, AWS cost estimation, and multi-tenant cloud persistence. System Design Simulator solves this via a three-tier decoupled architecture operating over a single canonical JSON graph definition.
+
+\section{Methodology and Mathematical Model}
+\subsection{M/M/c, Erlang-C, and Little's Law}
+Replicated compute nodes with $c \ge 1$ replicas and per-instance capacity $\mu$ under arrival rate $\lambda$ have traffic intensity $A = \lambda / \mu$ and utilization $\rho = \lambda / (c\mu)$. For $\rho < 1$, waiting probability follows Erlang-C:
+\begin{equation}
+C(c, A) = \frac{\frac{A^c}{c!} \cdot \frac{1}{1-\rho}}{\sum_{k=0}^{c-1} \frac{A^k}{k!} + \frac{A^c}{c!} \cdot \frac{1}{1-\rho}}
+\end{equation}
+Expected queue length $L_q$, queueing wait $W_q$, and total latency $W$ follow Little's Law:
+\begin{equation}
+L_q = C(c, A)\frac{\rho}{1-\rho}, \quad W_q = \frac{L_q}{\lambda}, \quad W = W_q + T_{\text{base}}.
+\end{equation}
+When $\rho \ge 1$, throughput is capped at $c\mu$, excess requests drop, queue depth saturates at \texttt{maxQueue} ($1{,}000$), and a $5{,}000$\,ms timeout penalty applies. Cache and CDN nodes forward only misses $T_{\text{out}} = T(1 - h)$ downstream.
+
+\section{Experimental Results}
+Vitest verified 15/15 frontend unit tests in 1.16\,s, and pytest verified 11/11 offline backend tests in 0.02\,s, with bit-exact reproducibility under \texttt{seed=42}. On the E-Commerce API System template at $16{,}000$\,req/s, scaling API replicas from 3 to 4 eliminates a 6.50\% error rate, cuts mean latency by 99.6\% (5,340.95\,ms to 21.44\,ms), and raises monthly AWS cost by only \$35.00 (\$433.87 to \$468.87), whereas a 5th replica triggers \texttt{t3.large} tier escalation (\$678.87/mo). On a 4-stage database pipeline at $10{,}000$\,req/s, an 80\% Redis hit rate lowers PostgreSQL latency from 22,429.82\,ms to 9.18\,ms. Engine runtime scales linearly, completing a 50-node 300\,s simulation in 58.06\,ms mean.
+
+\section{Conclusion}
+System Design Simulator demonstrates that analytical queueing simulation, interactive visual playback, automated bottleneck diagnostics, and cloud cost estimation can be unified within a fast, multi-tenant Next.js, FastAPI, and MongoDB Atlas platform.
+
+\section*{Acknowledgment}
+The authors thank the faculty and staff of the Department of Computer Science \& Engineering (Artificial Intelligence), Vishwakarma Institute of Technology, Pune, for their mentorship and support.
+
+\begin{thebibliography}{15}
+\bibitem{kleinrock1975} L. Kleinrock, \emph{Queueing Systems, Volume I: Theory}. New York, NY, USA: Wiley-Interscience, 1975.
+\bibitem{little1961} J. D. C. Little, ``A Proof for the Queuing Formula: $L = \lambda W$,'' \emph{Oper. Res.}, vol. 9, no. 3, pp. 383--387, May 1961.
+\bibitem{erlang1917} A. K. Erlang, ``Solution of some Problems in the Theory of Probabilities of Significance in Automatic Telephone Exchanges,'' \emph{Post Office Elect. Eng. J.}, vol. 10, pp. 189--197, 1917.
+\bibitem{dean2013tail} J. Dean and L. A. Barroso, ``The Tail at Scale,'' \emph{Commun. ACM}, vol. 56, no. 2, pp. 74--80, Feb. 2013.
+\bibitem{kleppmann2017ddia} M. Kleppmann, \emph{Designing Data-Intensive Applications}. Sebastopol, CA, USA: O'Reilly Media, 2017.
+\bibitem{calheiros2011cloudsim} R. N. Calheiros et al., ``CloudSim: A Toolkit for Modeling and Simulation of Cloud Computing Environments,'' \emph{Softw. Pract. Exper.}, vol. 41, no. 1, pp. 23--50, Jan. 2011.
+\bibitem{riley2010ns3} G. F. Riley and T. R. Henderson, ``The ns-3 Network Simulator,'' in \emph{Modeling and Tools for Network Simulation}, Springer, 2010, pp. 15--34.
+\bibitem{franks2009lqn} G. Franks et al., ``Enhanced Modeling and Solution of Layered Queueing Networks,'' \emph{IEEE Trans. Softw. Eng.}, vol. 35, no. 2, pp. 148--161, Mar. 2009.
+\bibitem{lazowska1984} E. D. Lazowska et al., \emph{Quantitative System Performance}. Prentice-Hall, 1984.
+\bibitem{networkx} A. Hagberg, P. Swart, and D. S. Chult, ``Exploring Network Structure, Dynamics, and Function using NetworkX,'' in \emph{Proc. SciPy}, 2008, pp. 11--15.
+\bibitem{fastapi} S. Ram\'irez, ``FastAPI Framework,'' 2024. [Online]. Available: https://fastapi.tiangolo.com/
+\bibitem{nextjs} Vercel, ``Next.js 15 Documentation,'' 2024. [Online]. Available: https://nextjs.org/docs
+\bibitem{reactflow} xyflow, ``React Flow Documentation,'' 2024. [Online]. Available: https://reactflow.dev/
+\bibitem{pymongo} MongoDB Inc., ``PyMongo Async Documentation,'' 2024. [Online]. Available: https://www.mongodb.com/docs/drivers/pymongo/
+\end{thebibliography}
+
+\end{document}

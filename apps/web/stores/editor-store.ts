@@ -1,13 +1,14 @@
 import { create } from 'zustand';
-import { 
-  Node, 
-  Edge, 
-  NodeChange, 
-  EdgeChange, 
-  Connection, 
-  applyNodeChanges, 
-  applyEdgeChanges, 
-  addEdge 
+import {
+  Node,
+  Edge,
+  NodeChange,
+  EdgeChange,
+  Connection,
+  applyNodeChanges,
+  applyEdgeChanges,
+  addEdge,
+  MarkerType,
 } from '@xyflow/react';
 import { ComponentType } from '../types/editor';
 
@@ -16,10 +17,17 @@ export interface EditorSnapshot {
   edges: Edge[];
 }
 
+export interface EdgeFlowMetric {
+  rps: number;
+  utilization: number;
+}
+
 interface EditorState {
   nodes: Node[];
   edges: Edge[];
+  architectureSettings: Record<string, any>;
   selectedNodeId: string | null;
+  selectedEdgeId: string | null;
   draggedType: ComponentType | null;
   isDirty: boolean;
   isSaving: boolean;
@@ -37,13 +45,16 @@ interface EditorState {
   addNode: (node: Node) => void;
   updateNodeConfig: (nodeId: string, configUpdates: Record<string, any>) => void;
   updateNodeLabel: (nodeId: string, label: string) => void;
+  updateEdgeConfig: (edgeId: string, configUpdates: Record<string, any>) => void;
   deleteNode: (nodeId: string) => void;
   deleteEdge: (edgeId: string) => void;
   selectNode: (id: string | null) => void;
+  selectEdge: (id: string | null) => void;
   setDraggedType: (type: ComponentType | null) => void;
 
   // Batch & State Synchronization
   setArchitecture: (nodes: Node[], edges: Edge[]) => void;
+  setArchitectureSettings: (settings: Record<string, any>) => void;
   loadArchitecture: (arch: Record<string, any>) => void;
   getSerializableArchitecture: () => Record<string, any>;
 
@@ -57,12 +68,28 @@ interface EditorState {
   pushHistorySnapshot: () => void;
   undo: () => void;
   redo: () => void;
+
+  // Transient Simulation Visualization
+  setSimulationStepMetrics: (
+    nodeMetrics: Record<string, any>,
+    edgeFlows?: Record<string, EdgeFlowMetric>
+  ) => void;
+  clearSimulationMetrics: () => void;
 }
+
+const DEFAULT_SETTINGS: Record<string, any> = {
+  trafficPattern: { type: 'constant', rate: 1000 },
+  duration: 60,
+  timeStep: 0.1,
+  seed: 42,
+};
 
 export const useEditorStore = create<EditorState>((set, get) => ({
   nodes: [],
   edges: [],
+  architectureSettings: { ...DEFAULT_SETTINGS },
   selectedNodeId: null,
+  selectedEdgeId: null,
   draggedType: null,
   isDirty: false,
   isSaving: false,
@@ -88,7 +115,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   onConnect: (connection) => {
     get().pushHistorySnapshot();
     set((state) => ({
-      edges: addEdge({ ...connection, animated: true }, state.edges),
+      edges: addEdge(
+        {
+          ...connection,
+          type: 'traffic',
+          animated: true,
+          markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14 },
+          data: { config: {} },
+        },
+        state.edges
+      ),
       isDirty: true,
     }));
   },
@@ -98,11 +134,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((state) => ({
       nodes: [...state.nodes, node],
       selectedNodeId: node.id,
+      selectedEdgeId: null,
       isDirty: true,
     }));
   },
 
   updateNodeConfig: (nodeId, configUpdates) => {
+    get().pushHistorySnapshot();
     set((state) => ({
       nodes: state.nodes.map((n) => {
         if (n.id === nodeId) {
@@ -122,6 +160,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   updateNodeLabel: (nodeId, label) => {
+    get().pushHistorySnapshot();
     set((state) => ({
       nodes: state.nodes.map((n) => {
         if (n.id === nodeId) {
@@ -131,6 +170,26 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           };
         }
         return n;
+      }),
+      isDirty: true,
+    }));
+  },
+
+  updateEdgeConfig: (edgeId, configUpdates) => {
+    get().pushHistorySnapshot();
+    set((state) => ({
+      edges: state.edges.map((e) => {
+        if (e.id === edgeId) {
+          const prevConfig = ((e.data as Record<string, any>)?.config as Record<string, any>) || {};
+          return {
+            ...e,
+            data: {
+              ...(e.data || {}),
+              config: { ...prevConfig, ...configUpdates },
+            },
+          };
+        }
+        return e;
       }),
       isDirty: true,
     }));
@@ -150,14 +209,22 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     get().pushHistorySnapshot();
     set((state) => ({
       edges: state.edges.filter((e) => e.id !== edgeId),
+      selectedEdgeId: state.selectedEdgeId === edgeId ? null : state.selectedEdgeId,
       isDirty: true,
     }));
   },
 
-  selectNode: (id) => set({ selectedNodeId: id }),
+  selectNode: (id) => set({ selectedNodeId: id, selectedEdgeId: null }),
+  selectEdge: (id) => set({ selectedEdgeId: id, selectedNodeId: null }),
   setDraggedType: (type) => set({ draggedType: type }),
 
   setArchitecture: (nodes, edges) => set({ nodes, edges, isDirty: true }),
+
+  setArchitectureSettings: (settings) =>
+    set((state) => ({
+      architectureSettings: { ...state.architectureSettings, ...settings },
+      isDirty: true,
+    })),
 
   loadArchitecture: (arch) => {
     if (!arch) return;
@@ -170,7 +237,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       position: n.position || { x: 100, y: 100 },
       data: {
         label: n.label || n.data?.label || n.id,
-        componentType: n.type || n.data?.componentType || 'server',
+        componentType: n.type && n.type !== 'custom' && n.type !== 'architectureNode'
+          ? n.type
+          : n.data?.componentType || 'server',
         config: n.config || n.data?.config || {},
         status: n.data?.status || 'idle',
         metrics: n.data?.metrics,
@@ -183,12 +252,21 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       target: e.target,
       sourceHandle: e.sourceHandle || null,
       targetHandle: e.targetHandle || null,
+      type: 'traffic',
       animated: e.animated !== false,
+      markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14 },
+      data: { config: e.config || e.data?.config || {} },
     }));
 
     set({
       nodes: mappedNodes,
       edges: mappedEdges,
+      architectureSettings:
+        arch.settings && Object.keys(arch.settings).length > 0
+          ? { ...DEFAULT_SETTINGS, ...arch.settings }
+          : { ...DEFAULT_SETTINGS },
+      selectedNodeId: null,
+      selectedEdgeId: null,
       isDirty: false,
       undoStack: [],
       redoStack: [],
@@ -196,7 +274,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   getSerializableArchitecture: () => {
-    const { nodes, edges } = get();
+    const { nodes, edges, architectureSettings } = get();
     return {
       schemaVersion: '1.0',
       nodes: nodes.map((n) => {
@@ -219,14 +297,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         target: e.target,
         sourceHandle: e.sourceHandle || null,
         targetHandle: e.targetHandle || null,
-        config: {},
+        config: ((e.data as Record<string, any>)?.config as Record<string, any>) || {},
       })),
-      settings: {
-        trafficPattern: { type: 'constant', rate: 1000 },
-        duration: 60,
-        timeStep: 0.1,
-        seed: 42,
-      },
+      settings: architectureSettings || { ...DEFAULT_SETTINGS },
       metadata: {},
     };
   },
@@ -283,5 +356,75 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       isDirty: true,
     });
   },
-}));
 
+  setSimulationStepMetrics: (nodeMetrics, edgeFlows) => {
+    set((state) => ({
+      nodes: state.nodes.map((node) => {
+        const m = nodeMetrics[node.id];
+        if (!m) return node;
+
+        const util = typeof m.utilization === 'number' ? m.utilization : 0;
+        const err = typeof m.error_rate === 'number' ? m.error_rate : 0;
+        const queue = typeof m.queue_depth === 'number' ? m.queue_depth : 0;
+
+        let status = 'healthy';
+        if (err > 0.05 || util > 0.95 || queue > 100) {
+          status = 'critical';
+        } else if (util > 0.85 || queue > 50) {
+          status = 'hot';
+        } else if (util > 0.7 || queue > 10) {
+          status = 'warning';
+        }
+
+        return {
+          ...node,
+          data: {
+            ...node.data,
+            status,
+            metrics: {
+              throughput: m.throughput ?? 0,
+              latency: m.latency ?? 0,
+              utilization: util,
+              queue_depth: queue,
+              error_rate: err,
+              dropped: m.dropped ?? 0,
+            },
+          },
+        };
+      }),
+      edges: edgeFlows
+        ? state.edges.map((edge) => {
+            const flow = edgeFlows[edge.id];
+            if (!flow) return edge;
+            return {
+              ...edge,
+              data: {
+                ...(edge.data || {}),
+                liveFlow: flow,
+              },
+            };
+          })
+        : state.edges,
+    }));
+  },
+
+  clearSimulationMetrics: () => {
+    set((state) => ({
+      nodes: state.nodes.map((node) => ({
+        ...node,
+        data: {
+          ...node.data,
+          status: 'idle',
+          metrics: undefined,
+        },
+      })),
+      edges: state.edges.map((edge) => ({
+        ...edge,
+        data: {
+          ...(edge.data || {}),
+          liveFlow: undefined,
+        },
+      })),
+    }));
+  },
+}));

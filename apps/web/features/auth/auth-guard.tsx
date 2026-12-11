@@ -1,25 +1,26 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuthStore } from '../../stores/auth-store';
+import { useAuth } from '@clerk/nextjs';
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
-  const { user, token, isLoading, loadUser } = useAuthStore();
+  const { isLoaded, isSignedIn } = useAuth();
   const router = useRouter();
-  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    setIsMounted(true);
-    loadUser();
-  }, [loadUser]);
-
-  useEffect(() => {
-    if (isMounted && !isLoading && !token && !user) {
+    if (isLoaded && !isSignedIn) {
       router.push('/login');
     }
-  }, [isMounted, isLoading, token, user, router]);
+  }, [isLoaded, isSignedIn, router]);
 
-  if (!isMounted || isLoading || (!token && !user)) return <div className="flex items-center justify-center h-full w-full">Loading...</div>;
+  if (!isLoaded || !isSignedIn) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full w-full gap-3 text-slate-400">
+        <div className="w-8 h-8 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
+        <span className="text-xs">Authenticating session...</span>
+      </div>
+    );
+  }
 
   return <>{children}</>;
 }

@@ -66,75 +66,71 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-300 select-none">
-      <div className="bg-[#0a0a0a] border border-white/10 p-8 rounded-[2rem] w-full max-w-xl shadow-2xl scale-in-95 duration-300 text-slate-100 relative overflow-hidden">
-        
-        {/* Decorative background glow */}
-        <div className="absolute -top-24 -left-24 w-48 h-48 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-purple-500/20 rounded-full blur-3xl pointer-events-none" />
-
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-150 select-none">
+      <div className="bg-white dark:bg-[#11131a] border border-slate-200 dark:border-[#1e2330] p-6 rounded-2xl w-full max-w-lg shadow-2xl text-slate-800 dark:text-zinc-100 relative animate-in zoom-in-95 duration-150">
         <button 
           onClick={onClose}
-          className="absolute top-6 right-6 p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors z-10"
+          className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 dark:text-zinc-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800/60 transition-colors z-10"
         >
-          <X size={20} />
+          <X size={16} />
         </button>
 
         <div className="relative z-10">
-          <div className="flex items-center gap-2 text-blue-400 text-xs font-bold uppercase tracking-widest mb-3">
-            <Sparkles size={14} className="animate-pulse" /> New Architecture
+          <div className="flex items-center gap-1.5 text-slate-500 dark:text-zinc-400 text-xs font-mono uppercase tracking-wider mb-2">
+            <Sparkles size={13} className="text-blue-500 dark:text-blue-400" />
+            <span>New Architecture</span>
           </div>
-          <h2 className="text-3xl font-bold mb-2 tracking-tight">Create Workspace</h2>
-          <p className="text-slate-400 mb-8 text-sm">
-            Design, simulate, and stress-test distributed architectures.
+          <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white mb-1">Create Workspace</h2>
+          <p className="text-slate-500 dark:text-zinc-400 mb-6 text-xs leading-relaxed">
+            Initialize an architecture project in your cloud workspace.
           </p>
 
-          <div className="space-y-6">
+          <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
-                Project Name <span className="text-red-400">*</span>
+              <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                Architecture Name <span className="text-rose-500 dark:text-rose-400">*</span>
               </label>
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Distributed Video Transcoder"
                 autoFocus
-                className="bg-white/5 border-white/10 text-sm h-12 text-white rounded-xl focus:border-blue-500/50 transition-all placeholder:text-slate-600"
+                className="bg-white dark:bg-[#0a0c12] border-slate-200 dark:border-[#1e2330] text-xs h-9 text-slate-900 dark:text-zinc-100 rounded-lg placeholder:text-slate-400 dark:placeholder:text-zinc-600"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
-                Description <span className="text-slate-500 text-xs font-normal ml-1">(Optional)</span>
+              <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
+                Description <span className="text-slate-400 dark:text-zinc-500 text-[10px] ml-1">(Optional)</span>
               </label>
               <Input
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
-                placeholder="Primary traffic goals, resilience requirements..."
-                className="bg-white/5 border-white/10 text-sm h-12 text-white rounded-xl focus:border-blue-500/50 transition-all placeholder:text-slate-600"
+                placeholder="Traffic objectives, latency SLA, bottleneck mitigation..."
+                className="bg-white dark:bg-[#0a0c12] border-slate-200 dark:border-[#1e2330] text-xs h-9 text-slate-900 dark:text-zinc-100 rounded-lg placeholder:text-slate-400 dark:placeholder:text-zinc-600"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-3">
-                Starting Template
+              <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-2">
+                Starting Topology
               </label>
-              <div className="grid grid-cols-2 gap-3 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
+              <div className="grid grid-cols-2 gap-2.5 max-h-44 overflow-y-auto pr-1 custom-scrollbar">
                 <button
                   type="button"
                   onClick={() => setSelectedTemplateId('blank')}
-                  className={`p-4 rounded-2xl border text-left flex items-start gap-3 transition-all duration-300 ${
+                  className={`p-3 rounded-xl border text-left flex items-start gap-2.5 transition-colors ${
                     selectedTemplateId === 'blank'
-                      ? 'bg-blue-500/10 border-blue-500/50 text-blue-300 shadow-[0_0_15px_rgba(59,130,246,0.15)]'
-                      : 'bg-white/5 border-white/5 text-slate-400 hover:border-white/20 hover:bg-white/10'
+                      ? 'bg-slate-100 dark:bg-zinc-800 border-slate-400 dark:border-zinc-500 text-slate-900 dark:text-zinc-100 shadow-sm'
+                      : 'bg-white dark:bg-[#0a0c12] border-slate-200 dark:border-[#1e2330] text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-zinc-700/80 hover:bg-slate-50 dark:hover:bg-[#151924]'
                   }`}
                 >
-                  <div className={`p-2 rounded-xl mt-0.5 ${selectedTemplateId === 'blank' ? 'bg-blue-500/20 text-blue-400' : 'bg-white/10 text-slate-400'}`}>
-                    <Box size={18} />
+                  <div className={`p-1.5 rounded-lg mt-0.5 ${selectedTemplateId === 'blank' ? 'bg-slate-200 dark:bg-zinc-700 text-slate-900 dark:text-white' : 'bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400'}`}>
+                    <Box size={14} />
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-slate-200">Blank Canvas</div>
-                    <div className="text-[11px] text-slate-500 mt-1">Start from scratch</div>
+                    <div className="text-xs font-semibold text-slate-900 dark:text-zinc-200">Blank Canvas</div>
+                    <div className="text-[10px] text-slate-500 dark:text-zinc-500 mt-0.5">Start from scratch</div>
                   </div>
                 </button>
 
@@ -143,18 +139,18 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
                     key={t.id}
                     type="button"
                     onClick={() => setSelectedTemplateId(t.id)}
-                    className={`p-4 rounded-2xl border text-left flex items-start gap-3 transition-all duration-300 ${
+                    className={`p-3 rounded-xl border text-left flex items-start gap-2.5 transition-colors ${
                       selectedTemplateId === t.id
-                        ? 'bg-blue-500/10 border-blue-500/50 text-blue-300 shadow-[0_0_15px_rgba(59,130,246,0.15)]'
-                        : 'bg-white/5 border-white/5 text-slate-400 hover:border-white/20 hover:bg-white/10'
+                        ? 'bg-slate-100 dark:bg-zinc-800 border-slate-400 dark:border-zinc-500 text-slate-900 dark:text-zinc-100 shadow-sm'
+                        : 'bg-white dark:bg-[#0a0c12] border-slate-200 dark:border-[#1e2330] text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-zinc-700/80 hover:bg-slate-50 dark:hover:bg-[#151924]'
                     }`}
                   >
-                    <div className={`p-2 rounded-xl mt-0.5 ${selectedTemplateId === t.id ? 'bg-blue-500/20 text-blue-400' : 'bg-white/10 text-slate-400'}`}>
-                      <Layers size={18} />
+                    <div className={`p-1.5 rounded-lg mt-0.5 ${selectedTemplateId === t.id ? 'bg-slate-200 dark:bg-zinc-700 text-slate-900 dark:text-white' : 'bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400'}`}>
+                      <Layers size={14} />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-slate-200 truncate">{t.name}</div>
-                      <div className="text-[11px] text-slate-500 mt-1 truncate">{t.category}</div>
+                      <div className="text-xs font-semibold text-slate-900 dark:text-zinc-200 truncate">{t.name}</div>
+                      <div className="text-[10px] font-mono text-slate-500 dark:text-zinc-500 mt-0.5 truncate">{t.category}</div>
                     </div>
                   </button>
                 ))}
@@ -163,24 +159,24 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
           </div>
 
           {error && (
-            <div className="mt-6 text-sm text-red-400 bg-red-500/10 px-4 py-3 rounded-xl border border-red-500/20 flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" /> {error}
+            <div className="mt-4 text-xs text-rose-500 dark:text-rose-400 bg-rose-500/10 px-3 py-2 rounded-lg border border-rose-500/20 flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> {error}
             </div>
           )}
 
-          <div className="mt-8 pt-6 border-t border-white/10 flex justify-end gap-3">
+          <div className="mt-6 pt-4 border-t border-slate-200 dark:border-[#1e2330] flex justify-end gap-2">
             <Button 
               variant="ghost" 
               onClick={onClose} 
               disabled={isCreating} 
-              className="text-sm text-slate-400 hover:text-white hover:bg-white/10 rounded-xl px-6"
+              className="text-xs text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800/60 rounded-lg px-4 h-8"
             >
               Cancel
             </Button>
             <Button
               onClick={handleCreate}
               disabled={isCreating}
-              className="bg-white hover:bg-slate-200 text-black min-w-[140px] text-sm font-bold rounded-xl shadow-[0_0_20px_rgba(255,255,255,0.15)] transition-all duration-300"
+              className="bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black text-xs font-semibold rounded-lg px-5 h-8 transition-colors shadow-sm"
             >
               {isCreating ? 'Creating...' : 'Create Project'}
             </Button>

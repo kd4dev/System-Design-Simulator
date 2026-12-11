@@ -1,5 +1,5 @@
 'use client';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState, useEffect } from 'react';
 import { 
   ReactFlow, 
   MiniMap, 
@@ -12,13 +12,16 @@ import {
 import '@xyflow/react/dist/style.css';
 import { useShallow } from 'zustand/react/shallow';
 import { useEditorStore } from '../../stores/editor-store';
+import { useThemeStore } from '../../stores/theme-store';
 import { ArchitectureNode } from './architecture-node';
+import { TrafficEdge } from './traffic-edge';
 import { COMPONENT_DEFINITIONS } from '../../features/architecture/component-registry';
 import { ComponentType } from '../../types/editor';
 import { Sparkles, HelpCircle, X, Workflow, Sliders, Play, Move, Layers, ArrowRight } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 const nodeTypes = { custom: ArchitectureNode };
+const edgeTypes = { traffic: TrafficEdge };
 
 export function EditorCanvas() {
   const nodes = useEditorStore(useShallow((s) => s.nodes));
@@ -27,11 +30,21 @@ export function EditorCanvas() {
   const onEdgesChange = useEditorStore((s) => s.onEdgesChange);
   const onConnect = useEditorStore((s) => s.onConnect);
   const selectNode = useEditorStore((s) => s.selectNode);
+  const selectEdge = useEditorStore((s) => s.selectEdge);
   const addNode = useEditorStore((s) => s.addNode);
 
   const [isDragOver, setIsDragOver] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const dragCounter = useRef(0);
+
+  useEffect(() => {
+    if (!showHelpModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowHelpModal(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showHelpModal]);
 
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition } = useReactFlow();
@@ -129,24 +142,24 @@ export function EditorCanvas() {
       {/* Non-blocking Empty Canvas Watermark (pointer-events-none so it never blocks drops or clicks) */}
       {nodes.length === 0 && (
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-10 p-6 text-center select-none">
-          <div className="w-14 h-14 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mb-4 shadow-inner">
-            <Layers size={28} strokeWidth={1.5} />
+          <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-500 dark:text-zinc-400 flex items-center justify-center mb-3 shadow-inner">
+            <Layers size={22} strokeWidth={1.5} />
           </div>
-          <h3 className="text-base font-bold text-slate-200">Architecture Canvas Ready</h3>
-          <p className="text-xs text-slate-400 mt-1.5 max-w-sm leading-relaxed">
-            Drag components from the left palette onto the canvas or click to add.
+          <h3 className="text-sm font-semibold text-slate-800 dark:text-zinc-200">Architecture Canvas Ready</h3>
+          <p className="text-xs text-slate-500 dark:text-zinc-500 mt-1 max-w-sm leading-relaxed">
+            Drag components from the library or click to place them on the grid.
           </p>
-          <div className="mt-4 flex items-center gap-3 text-[11px] text-slate-500 font-mono">
-            <span className="px-2.5 py-1 rounded-md bg-slate-800/60 border border-slate-700/50 text-slate-300">
+          <div className="mt-4 flex items-center gap-2 text-[10px] text-slate-500 dark:text-zinc-500 font-mono">
+            <span className="px-2 py-1 rounded bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300">
               1. Add Components
             </span>
-            <ArrowRight size={12} className="text-slate-600" />
-            <span className="px-2.5 py-1 rounded-md bg-slate-800/60 border border-slate-700/50 text-slate-300">
-              2. Connect Handles
+            <ArrowRight size={10} className="text-slate-400 dark:text-zinc-600" />
+            <span className="px-2 py-1 rounded bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300">
+              2. Wire Connections
             </span>
-            <ArrowRight size={12} className="text-slate-600" />
-            <span className="px-2.5 py-1 rounded-md bg-slate-800/60 border border-slate-700/50 text-slate-300">
-              3. Simulate
+            <ArrowRight size={10} className="text-slate-400 dark:text-zinc-600" />
+            <span className="px-2 py-1 rounded bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300">
+              3. Run Simulation
             </span>
           </div>
         </div>
@@ -155,112 +168,121 @@ export function EditorCanvas() {
       {/* Floating Canvas Guide Button */}
       <button
         onClick={() => setShowHelpModal(true)}
-        className="absolute top-3 right-3 z-10 px-3 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white text-xs flex items-center gap-1.5 backdrop-blur-sm transition-all shadow-lg"
+        className="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-md bg-white/90 hover:bg-slate-100 border border-slate-200 text-slate-700 dark:bg-[#12151e]/90 dark:hover:bg-[#181d2a] dark:border-[#1e2330] dark:text-zinc-300 dark:hover:text-white text-[11px] flex items-center gap-1.5 backdrop-blur-sm transition-all shadow-sm"
         title="Show diagram instructions"
       >
-        <HelpCircle size={14} className="text-blue-400" />
-        <span className="font-medium">Guide & Tips</span>
+        <HelpCircle size={13} className="text-slate-500 dark:text-zinc-400" />
+        <span className="font-medium">Guide &amp; Tips</span>
       </button>
 
       {/* Fully Contained, Scrollable Help Modal */}
       {showHelpModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-          <div className="bg-[#0f1629] border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="How to Build Your Architecture"
+          onClick={() => setShowHelpModal(false)}
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-[#0f1629] border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-md shadow-2xl max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
+          >
             {/* Modal Header */}
-            <div className="p-5 border-b border-slate-800 flex items-center justify-between">
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center">
-                  <Workflow size={18} />
+                <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-500 dark:text-blue-400 flex items-center justify-center">
+                  <Workflow size={16} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-100">How to Build Your Architecture</h3>
-                  <p className="text-[11px] text-slate-400">Interactive Diagramming Guide</p>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">How to Build Your Architecture</h3>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">Interactive Diagramming Guide</p>
                 </div>
               </div>
               <button
                 onClick={() => setShowHelpModal(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             </div>
 
             {/* Modal Body */}
-            <div className="p-5 space-y-3.5 overflow-y-auto custom-scrollbar flex-1 text-xs text-slate-300">
-              <div className="p-3 rounded-xl bg-slate-800/50 border border-slate-700/60 flex items-start gap-3">
-                <span className="w-6 h-6 rounded-md bg-blue-500/20 text-blue-400 font-bold flex items-center justify-center shrink-0 text-xs">
+            <div className="p-4 space-y-2.5 overflow-y-auto custom-scrollbar flex-1 text-xs text-slate-600 dark:text-slate-300">
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 flex items-start gap-2.5">
+                <span className="w-5 h-5 rounded-md bg-blue-500/20 text-blue-500 dark:text-blue-400 font-bold flex items-center justify-center shrink-0 text-xs">
                   1
                 </span>
                 <div>
-                  <h4 className="font-semibold text-slate-200">Add Components</h4>
-                  <p className="text-slate-400 mt-0.5 leading-relaxed">
-                    Drag any component from the left sidebar onto the canvas, or click any component to add it with automatic cascading offset.
+                  <h4 className="font-semibold text-slate-900 dark:text-slate-200 text-xs">Add Components</h4>
+                  <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5 leading-relaxed">
+                    Drag any component from the left sidebar or click to add it.
                   </p>
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-800/50 border border-slate-700/60 flex items-start gap-3">
-                <span className="w-6 h-6 rounded-md bg-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center shrink-0 text-xs">
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 flex items-start gap-2.5">
+                <span className="w-5 h-5 rounded-md bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold flex items-center justify-center shrink-0 text-xs">
                   2
                 </span>
                 <div>
-                  <h4 className="font-semibold text-slate-200 flex items-center gap-1.5">
-                    <Move size={12} className="text-emerald-400" /> Move & Position
+                  <h4 className="font-semibold text-slate-900 dark:text-slate-200 text-xs flex items-center gap-1.5">
+                    <Move size={11} className="text-emerald-500 dark:text-emerald-400" /> Move &amp; Position
                   </h4>
-                  <p className="text-slate-400 mt-0.5 leading-relaxed">
-                    Click and drag any node card to reposition it across the workspace grid.
+                  <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5 leading-relaxed">
+                    Click and drag any node card to reposition it on the canvas.
                   </p>
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-800/50 border border-slate-700/60 flex items-start gap-3">
-                <span className="w-6 h-6 rounded-md bg-amber-500/20 text-amber-400 font-bold flex items-center justify-center shrink-0 text-xs">
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 flex items-start gap-2.5">
+                <span className="w-5 h-5 rounded-md bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold flex items-center justify-center shrink-0 text-xs">
                   3
                 </span>
                 <div>
-                  <h4 className="font-semibold text-slate-200">Connect Nodes</h4>
-                  <p className="text-slate-400 mt-0.5 leading-relaxed">
-                    Hover over any blue handle dot (Top, Bottom, Left, or Right) on a component, click and drag a line to any handle on another component. It will magnetically snap and stick!
+                  <h4 className="font-semibold text-slate-900 dark:text-slate-200 text-xs">Connect Nodes</h4>
+                  <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5 leading-relaxed">
+                    Hover over handle dots on components, drag a connection line to any other node.
                   </p>
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-800/50 border border-slate-700/60 flex items-start gap-3">
-                <span className="w-6 h-6 rounded-md bg-purple-500/20 text-purple-400 font-bold flex items-center justify-center shrink-0 text-xs">
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 flex items-start gap-2.5">
+                <span className="w-5 h-5 rounded-md bg-purple-500/20 text-purple-600 dark:text-purple-400 font-bold flex items-center justify-center shrink-0 text-xs">
                   4
                 </span>
                 <div>
-                  <h4 className="font-semibold text-slate-200 flex items-center gap-1.5">
-                    <Sliders size={12} className="text-purple-400" /> Tune Specifications
+                  <h4 className="font-semibold text-slate-900 dark:text-slate-200 text-xs flex items-center gap-1.5">
+                    <Sliders size={11} className="text-purple-500 dark:text-purple-400" /> Tune Parameters
                   </h4>
-                  <p className="text-slate-400 mt-0.5 leading-relaxed">
-                    Click on any component to select it and edit capacity, latency, and replica counts in the right Inspector panel.
+                  <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5 leading-relaxed">
+                    Select a component to configure its throughput, latency, and replica counts.
                   </p>
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-800/50 border border-slate-700/60 flex items-start gap-3">
-                <span className="w-6 h-6 rounded-md bg-rose-500/20 text-rose-400 font-bold flex items-center justify-center shrink-0 text-xs">
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 flex items-start gap-2.5">
+                <span className="w-5 h-5 rounded-md bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold flex items-center justify-center shrink-0 text-xs">
                   5
                 </span>
                 <div>
-                  <h4 className="font-semibold text-slate-200 flex items-center gap-1.5">
-                    <Play size={12} className="text-rose-400" /> Run Simulation
+                  <h4 className="font-semibold text-slate-900 dark:text-slate-200 text-xs flex items-center gap-1.5">
+                    <Play size={11} className="text-rose-500 dark:text-rose-400" /> Run Simulation
                   </h4>
-                  <p className="text-slate-400 mt-0.5 leading-relaxed">
-                    Click <strong>Simulate</strong> in the top toolbar to inject traffic and view real-time latency and bottleneck reports.
+                  <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5 leading-relaxed">
+                    Click <strong>Simulate</strong> to inject traffic and view real-time latency and bottleneck reports.
                   </p>
                 </div>
               </div>
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 border-t border-slate-800 bg-slate-900/50 flex justify-end">
+            <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex justify-end">
               <button
                 onClick={() => setShowHelpModal(false)}
-                className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors"
+                className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors"
               >
-                Got it, let&apos;s build
+                Close Guide
               </button>
             </div>
           </div>
@@ -274,9 +296,12 @@ export function EditorCanvas() {
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         onNodeClick={(_, node) => selectNode(node.id)}
+        onEdgeClick={(_, edge) => selectEdge(edge.id)}
         onPaneClick={() => selectNode(null)}
         nodeTypes={nodeTypes}
-        className="w-full h-full"
+        edgeTypes={edgeTypes}
+        defaultEdgeOptions={{ type: 'traffic', animated: true }}
+        className="w-full h-full bg-slate-50 dark:bg-[#090a0f]"
         style={{ width: '100%', height: '100%' }}
         connectionMode={ConnectionMode.Loose}
         connectionRadius={35}
@@ -288,12 +313,12 @@ export function EditorCanvas() {
         maxZoom={2.5}
         deleteKeyCode={['Backspace', 'Delete']}
       >
-        <Background variant={BackgroundVariant.Dots} gap={16} size={1.2} color="#334155" />
-        <Controls className="bg-slate-900 border-slate-800 fill-slate-300 text-slate-300" />
+        <Background variant={BackgroundVariant.Dots} gap={18} size={1.2} className="!opacity-70 dark:!opacity-40" />
+        <Controls className="!bg-white dark:!bg-[#12151e] !border-slate-200 dark:!border-[#1e2330] !rounded-lg overflow-hidden [&>button]:!border-b-slate-200 dark:[&>button]:!border-b-[#1e2330] [&>button]:!bg-white dark:[&>button]:!bg-[#12151e] [&>button]:!fill-slate-600 dark:[&>button]:!fill-zinc-400 hover:[&>button]:!bg-slate-100 dark:hover:[&>button]:!bg-zinc-800" />
         <MiniMap 
-          className="bg-slate-950/80 border border-slate-800 rounded-lg overflow-hidden" 
+          className="!bg-white/90 dark:!bg-[#0c0e14]/90 !border !border-slate-200 dark:!border-[#1e2330] !rounded-lg overflow-hidden shadow-md" 
           nodeColor="#3b82f6"
-          maskColor="rgba(15, 23, 42, 0.7)"
+          maskColor="rgba(100, 116, 139, 0.2)"
         />
       </ReactFlow>
     </div>

@@ -46,4 +46,40 @@ describe('Simulation Pre-flight Architecture Validation', () => {
     expect(arch.nodes).toHaveLength(2);
     expect(arch.nodes.length > 0).toBe(true);
   });
+
+  it('updates node metrics and status dynamically during simulation playback', () => {
+    useEditorStore.getState().addNode({
+      id: 'db-1',
+      type: 'custom',
+      position: { x: 500, y: 100 },
+      data: {
+        label: 'Database',
+        componentType: 'postgresql',
+        config: {},
+        status: 'idle',
+      },
+    });
+
+    // Step with high utilization and queue
+    useEditorStore.getState().setSimulationStepMetrics({
+      'db-1': {
+        throughput: 4500,
+        latency: 85.0,
+        utilization: 0.96,
+        queue_depth: 120,
+        error_rate: 0.08,
+      },
+    });
+
+    const updatedNode = useEditorStore.getState().nodes.find((n) => n.id === 'db-1');
+    expect(updatedNode?.data?.status).toBe('critical');
+    expect((updatedNode?.data?.metrics as any)?.throughput).toBe(4500);
+    expect((updatedNode?.data?.metrics as any)?.utilization).toBe(0.96);
+
+    // Clear simulation metrics
+    useEditorStore.getState().clearSimulationMetrics();
+    const clearedNode = useEditorStore.getState().nodes.find((n) => n.id === 'db-1');
+    expect(clearedNode?.data?.status).toBe('idle');
+    expect(clearedNode?.data?.metrics).toBeUndefined();
+  });
 });

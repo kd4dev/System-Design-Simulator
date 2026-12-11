@@ -1,4 +1,3 @@
-import uuid
 from typing import Any, Literal
 
 from pydantic import BaseModel
@@ -9,7 +8,7 @@ class ImportRequest(BaseModel):
     data: str | dict[str, Any]
 
 class ExportRequest(BaseModel):
-    project_id: uuid.UUID
+    project_id: str
     format: Literal["json", "yaml"]
 
 class ExportResponse(BaseModel):

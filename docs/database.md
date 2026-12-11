@@ -1,120 +1,128 @@
-# Database Schema
+# Database Schema & Persistence
 
 ## Overview
 
-PostgreSQL 16 with JSONB columns for flexible architecture storage. The schema follows a simple relational design with JSONB for complex nested data (architectures, simulation results).
+The System Design Simulator uses **MongoDB Atlas** for document persistence with the official asynchronous PyMongo driver (`AsyncMongoClient`). Relational SQL databases, Alembic migrations, and SQLAlchemy have been replaced with a native, schema-validated document model.
 
-## Entity Relationship
+## Collections
 
-```
-users
-  ├── projects (1:N)
-  │     ├── simulations (1:N)
-  │     │     └── simulation_results (1:1)
-  │     └── cost_estimates (1:N)
-  └── simulations (1:N, via user_id)
-```
+### 1. `projects`
 
-## Tables
+Stores user system design projects, canvas state (nodes, edges), settings, and templates.
 
-### users
-| Column | Type | Constraints |
-|--------|------|-------------|
-| id | UUID | PK, default gen_random_uuid() |
-| email | VARCHAR | UNIQUE, NOT NULL, indexed |
-| username | VARCHAR | UNIQUE, NOT NULL, indexed |
-| hashed_password | VARCHAR | NOT NULL |
-| is_active | BOOLEAN | NOT NULL, default true |
-| created_at | TIMESTAMPTZ | NOT NULL, default now() |
-| updated_at | TIMESTAMPTZ | NOT NULL, default now() |
+#### Indexes
+- `{ user_id: 1, updated_at: -1 }`: Optimizes user project listing and sorting.
+- `{ updated_at: -1 }`: Optimizes global project sorting.
 
-### projects
-| Column | Type | Constraints |
-|--------|------|-------------|
-| id | UUID | PK |
-| user_id | UUID | FK → users.id, CASCADE, indexed |
-| name | VARCHAR | NOT NULL |
-| description | VARCHAR | nullable |
-| architecture | JSONB | NOT NULL, default {} |
-| settings | JSONB | NOT NULL, default {} |
-| is_template | BOOLEAN | default false |
-| template_category | VARCHAR | nullable |
-| created_at | TIMESTAMPTZ | NOT NULL |
-| updated_at | TIMESTAMPTZ | NOT NULL |
-
-The `architecture` JSONB column stores the canonical architecture definition:
+#### Document Schema Example
 ```json
 {
-  "schemaVersion": "1.0",
-  "nodes": [...],
-  "edges": [...],
-  "settings": {...},
-  "metadata": {...}
+  "_id": ObjectId("6651234567890abcdef12345"),
+  "name": "E-Commerce Microservices",
+  "description": "High-availability order processing architecture",
+  "user_id": "user_2test123456789clerk",
+  "architecture": {
+    "schemaVersion": "1.0",
+    "nodes": [
+      {
+        "id": "client-1",
+        "type": "architectureNode",
+        "position": { "x": 100, "y": 200 },
+        "data": {
+          "label": "Web Client",
+          "componentType": "client",
+          "config": {
+            "requestsPerSecond": 1000,
+            "trafficPattern": "constant",
+            "duration": 60
+          }
+        }
+      },
+      {
+        "id": "rate-limiter-1",
+        "type": "architectureNode",
+        "position": { "x": 300, "y": 200 },
+        "data": {
+          "label": "Edge Rate Limiter",
+          "componentType": "rate-limiter",
+          "config": {
+            "rateLimit": 2000,
+            "burstCapacity": 500,
+            "latency": 2
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e-client-rl",
+        "source": "client-1",
+        "target": "rate-limiter-1"
+      }
+    ],
+    "settings": {}
+  },
+  "settings": {},
+  "is_template": false,
+  "template_category": null,
+  "created_at": "2026-10-26T12:00:00Z",
+  "updated_at": "2026-10-26T12:05:00Z"
 }
 ```
 
-### simulations
-| Column | Type | Constraints |
-|--------|------|-------------|
-| id | UUID | PK |
-| project_id | UUID | FK → projects.id, CASCADE, indexed |
-| user_id | UUID | FK → users.id, CASCADE, indexed |
-| name | VARCHAR | NOT NULL |
-| status | VARCHAR | NOT NULL, default 'queued' |
-| config | JSONB | NOT NULL |
-| architecture_snapshot | JSONB | NOT NULL (frozen copy at sim time) |
-| created_at | TIMESTAMPTZ | NOT NULL |
-| started_at | TIMESTAMPTZ | nullable |
-| completed_at | TIMESTAMPTZ | nullable |
+### 2. `simulations`
 
-### simulation_results
-| Column | Type | Constraints |
-|--------|------|-------------|
-| id | UUID | PK |
-| simulation_id | UUID | FK → simulations.id, CASCADE, indexed |
-| summary_metrics | JSONB | NOT NULL |
-| time_series | JSONB | NOT NULL (array of snapshots) |
-| node_metrics | JSONB | NOT NULL (per-node metrics) |
-| bottlenecks | JSONB | NOT NULL (detected bottlenecks) |
-| created_at | TIMESTAMPTZ | NOT NULL |
+Stores historical simulation executions, captured metrics, bottlenecks, and per-component performance statistics.
 
-### cost_estimates
-| Column | Type | Constraints |
-|--------|------|-------------|
-| id | UUID | PK |
-| project_id | UUID | FK → projects.id, CASCADE, indexed |
-| user_id | UUID | FK → users.id, CASCADE |
-| provider | VARCHAR | NOT NULL |
-| architecture_snapshot | JSONB | NOT NULL |
-| line_items | JSONB | NOT NULL |
-| total_monthly_cost | FLOAT | NOT NULL |
-| total_yearly_cost | FLOAT | NOT NULL |
-| created_at | TIMESTAMPTZ | NOT NULL |
+#### Indexes
+- `{ project_id: 1, user_id: 1, created_at: -1 }`: Optimizes user-scoped project simulation history lookups and sorting.
+- `{ user_id: 1, created_at: -1 }`: Optimizes user simulation auditing and listing.
 
-## Migrations
-
-Using Alembic for database migrations:
-
-```bash
-# Run all migrations
-alembic upgrade head
-
-# Check current version
-alembic current
-
-# Create new migration
-alembic revision --autogenerate -m "description"
-
-# Rollback one step
-alembic downgrade -1
+#### Document Schema Example
+```json
+{
+  "_id": ObjectId("6651234567890abcdef67890"),
+  "project_id": "6651234567890abcdef12345",
+  "user_id": "user_2test123456789clerk",
+  "name": "Baseline Load Test (1000 RPS)",
+  "status": "completed",
+  "config": {
+    "duration": 60,
+    "step_size": 1.0,
+    "warmup_duration": 5.0
+  },
+  "architecture_snapshot": { ... },
+  "summary_metrics": {
+    "total_requests": 60000,
+    "successful_requests": 59400,
+    "failed_requests": 600,
+    "avg_latency_ms": 24.5,
+    "p95_latency_ms": 48.2,
+    "p99_latency_ms": 110.0,
+    "peak_throughput_rps": 995.0,
+    "error_rate": 0.01
+  },
+  "bottlenecks": [
+    {
+      "node_id": "database-1",
+      "severity": "high",
+      "metric": "utilization",
+      "threshold": 0.85,
+      "actual_value": 0.94,
+      "recommendation": "Add a Redis cache in front of database-1 or increase read replicas."
+    }
+  ],
+  "node_metrics": { ... },
+  "time_series": [ ... ],
+  "created_at": "2026-10-26T12:05:00Z",
+  "started_at": "2026-10-26T12:05:00Z",
+  "completed_at": "2026-10-26T12:05:01Z"
+}
 ```
 
-## Design Decisions
+## Security & Isolation
 
-1. **JSONB for architectures** — Architecture definitions are complex nested structures. Normalizing every node/edge into relational tables would create unnecessary joins without query benefit. JSONB allows efficient storage and supports PostgreSQL's JSONB operators for future queries.
-
-2. **Architecture snapshots in simulations** — Each simulation stores a frozen copy of the architecture at simulation time, ensuring results remain valid even if the architecture is later modified.
-
-3. **CASCADE deletes** — Deleting a user cascades to projects, simulations, and results. Deleting a project cascades to its simulations.
-
-4. **UUID primary keys** — UUIDs prevent enumeration attacks and simplify distributed scenarios.
+- Every document enforces ownership by storing Clerk's verified user ID in `user_id`.
+- The repository and service layers (`app/repositories/project.py`, `app/repositories/simulation.py`, `app/services/project.py`) verify ownership on every operation.
+- Deleting a project cascades via `SimulationRepository.delete_by_project` so no orphaned simulation history records remain.
+- Users can never query, modify, or simulate projects owned by another user ID.

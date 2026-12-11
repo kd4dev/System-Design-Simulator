@@ -1,1 +1,0 @@
-export function QueueConfig() { return <div />; }

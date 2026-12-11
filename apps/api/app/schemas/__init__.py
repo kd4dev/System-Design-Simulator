@@ -3,7 +3,6 @@ from app.schemas.architecture import (
     ValidationError,
     ValidationResult,
 )
-from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 from app.schemas.cost import CostEstimateRequest, CostEstimateResponse, CostLineItem
 from app.schemas.import_export import ExportRequest, ExportResponse, ImportRequest
 from app.schemas.project import (
@@ -19,3 +18,24 @@ from app.schemas.simulation import (
     SimulationResultResponse,
 )
 from app.schemas.template import TemplateResponse
+
+__all__ = [
+    "ArchitectureDefinition",
+    "BottleneckInfo",
+    "CostEstimateRequest",
+    "CostEstimateResponse",
+    "CostLineItem",
+    "ExportRequest",
+    "ExportResponse",
+    "ImportRequest",
+    "ProjectCreate",
+    "ProjectListResponse",
+    "ProjectResponse",
+    "ProjectUpdate",
+    "SimulationCreate",
+    "SimulationResponse",
+    "SimulationResultResponse",
+    "TemplateResponse",
+    "ValidationError",
+    "ValidationResult",
+]
